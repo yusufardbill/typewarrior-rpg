@@ -1,0 +1,6 @@
+**
+!papan-skor/package.json
+!papan-skor/package-lock.json
+!papan-skor/*.js
+!contoh-dungeon/package.json
+!contoh-dungeon/src/aturanakhir.js

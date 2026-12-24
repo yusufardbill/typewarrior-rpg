@@ -42,3 +42,20 @@ Model yang punya `public/models/<nama>.json` diperlakukan sebagai ruangan (dipec
 
 ## Mutu gambar
 Otomatis menurut waktu frame. Paksa dengan `?mutu=tinggi`, `sedang`, `hemat`, atau `otomatis`.
+
+## Papan skor (`papan-skor/`)
+Aplikasi Node.js kecil + PostgreSQL. Game tetap bisa dimainkan kalau layanan ini mati.
+
+| Kolom | Isi |
+|---|---|
+| Docker File | `papan-skor/Dockerfile`, Docker Context Path `.` |
+| Environment | `DATABASE_URL` (alamat dalam jaringan Dokploy). Opsional: `HARI_PUTARAN` (bawaan 2), `REKOR_LAMA_SAMPAI` |
+| Domain | Host sama dengan game, path `/api`, port `3000`, Strip Path mati |
+
+Tabel dibuat sendiri saat pertama jalan. Dari terminal container:
+
+    node server.js sembunyikan "Nama Pemain"   # atau tampilkan
+    node server.js ditahan                     # hasil yang terlalu cepat, menunggu dicek
+    node server.js sahkan <id>
+
+Di komputer sendiri: jalankan server di port 5300, `npm run dev` meneruskan `/api` ke sana.

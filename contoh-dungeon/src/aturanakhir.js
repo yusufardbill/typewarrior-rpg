@@ -37,6 +37,9 @@ export function susunan(n, rnd) {
 /** Skor satu kata. combo: jumlah kata bersih beruntun sebelum kata ini. */
 export const skorKata = (huruf, bersih, combo) => Math.round(huruf * 10 * (bersih ? 1.5 : 1) * (1 + Math.min(combo, 20) * 0.05));
 export const skorGelombang = (n) => (adaBos(n) ? 250 : 50) * n;
+/** Rank papan untuk satu hasil. Sengaja memakai rank rendah tidak menguntungkan: kalau kecepatannya sudah setara rank di atasnya, hasilnya masuk ke sana. */
+export const MIN_RANK = { suam: 0, hangat: 20, panas: 35, mendidih: 55 };
+export function rankHasil(main, huruf, wpm, akurasi) { const u = Object.keys(MIN_RANK), bisa = u.findLast((r) => wpm * akurasi / 100 >= MIN_RANK[r]) ?? u[0]; return huruf >= 150 && u.indexOf(bisa) > u.indexOf(main) ? bisa : main; }
 /** Gelombang dulu, lalu skor. Positif kalau a lebih baik. */
 export const banding = (a, b) => a.gelombang - b.gelombang || a.skor - b.skor;
 /** Pengacak ber-seed (mulberry32), 0 sampai 1. */

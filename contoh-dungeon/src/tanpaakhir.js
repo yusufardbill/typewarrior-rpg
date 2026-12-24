@@ -16,13 +16,15 @@ import { buatDasar } from './dasar.js';
 import { buatKawanan } from './kawanan.js';
 import { pilihBeda } from './alur.js';
 import { SKILL, U } from './kartu.js';
-import { dariHasil, gantiRank, kataRank, RANK, tempoRank } from './rank.js';
+import { gantiRank, kataRank, RANK, tempoRank } from './rank.js';
 import { HERO, terbuka } from './tokoh.js';
 import { AKHIR } from './kataakhir.js';
 import { tumbuhRank } from './kata5.js';
 import { bacaNama, isiNama } from './nama.js';
+import { bukaKartu } from './kartuhasil.js';
+import { buka, daftar, kalimat, kirim, kirimLama, kirimTertunda, mulaiMain, pasangPapan } from './papan.js';
 import { buatBos } from './bosakhir.js';
-import { adaBos, banding, besar, bosKe, DATANG, jumlah, kaliTempo, lukaGelombang, pengacak, penyerang, pulihSetelah, skorGelombang, skorKata, susunan } from './aturanakhir.js';
+import { adaBos, banding, besar, bosKe, DATANG, jumlah, kaliTempo, lukaGelombang, pengacak, penyerang, pulihSetelah, rankHasil, skorGelombang, skorKata, susunan } from './aturanakhir.js';
 if (!terbuka()) location.replace('./index.html');
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TEMPAT = V(0, 0, 2.4), RUMAH = V(0, 0, -1.6), REKOR = 'contoh_dungeon_rekor', EMAS = 4;
 
@@ -39,7 +41,7 @@ const me = buatHero(H), p = me.root.position, ribut = buatAdegan(world), S = { n
 const D = buatDasar({ world, me, audio, SAVE: 'contoh_dungeon_tanpaakhir', kompor: [], ombak: new Ombak(world.scene), mulai: 'Bertahan selama mungkin!', selesai: '', lanjut: './index.html', pesanXp: 'XP penuh! Ketik kartu emas untuk ulti.',
   tempo: (wpm, rank) => tempoRank(wpm, rank) * kaliTempo(rank.id, Math.max(1, S.n)),
   reset() { kawan.reset(); bos.reset(); diBos = false; Object.values(kolam).flat().forEach((b) => { b.root.visible = false; b.hidup = false; b.s = ''; b.stop(); }); isiNamaMusuh('antsy'); kawan.A.ke = 0; hapusEmas(); Object.assign(S, { n: 0, skor: 0, combo: 0, terbaik: 0, kata: 0, salah: {}, lama: [] }); S.seed = Math.floor(Math.random() * 2 ** 32); S.acak = pengacak(S.seed); p.copy(TEMPAT); D.ombak.set(0, 0, 1, 0); ribut?.hilang(); papan(); },
-  langkah() { kawan.mulai([{ n: jumlah(1) }]); }, kalah: berakhir });
+  langkah() { S.log = []; S.t0 = performance.now(); S.main = mulaiMain(G.rank.id, HERO.id, bacaNama()); kawan.mulai([{ n: jumlah(1) }]); }, kalah: berakhir });
 const { G, T, after } = D;
 function papan() { $('gel').textContent = `Gelombang ${Math.max(1, S.n)}`; $('skor').textContent = S.skor.toLocaleString('id-ID'); $('combo').textContent = S.combo > 1 ? `Combo ${S.combo}` : ''; }
 
@@ -94,7 +96,7 @@ lawan.aktif = () => (hidup() ? [...kawan.label, kartuEmas] : null);
 lawan.tutup = () => { asli.tutup(); $('goldBoss').classList.remove('on'); };
 lawan.esc = (i) => { if (i !== EMAS) return asli.esc(i); T.ganti(EMAS, S.emas); kartuEmas.set(S.emas); return true; };
 /** Skor satu kata yang baru selesai, sama untuk keroco dan boss. */
-function dapat(slot, q) { const bersih = !T.salah[slot], x = skorKata(T.teks[slot].length, bersih, S.combo); S.skor += x; S.kata++; S.combo = bersih ? S.combo + 1 : 0; S.terbaik = Math.max(S.terbaik, S.combo); papan(); pop(world, q, 2.3, `+${x}`, 'small'); }
+function dapat(slot, q) { const bersih = !T.salah[slot], x = skorKata(T.teks[slot].length, bersih, S.combo); S.skor += x; S.kata++; S.log.push([T.teks[slot].length, bersih ? 0 : 1, Math.round(performance.now() - S.t0)]); S.combo = bersih ? S.combo + 1 : 0; S.terbaik = Math.max(S.terbaik, S.combo); papan(); pop(world, q, 2.3, `+${x}`, 'small'); }
 function salahKetik(r) { S.combo = 0; const h = T.teks[r.slot]?.[r.index]; if (h && h !== ' ') S.salah[h] = (S.salah[h] ?? 0) + 1; papan(); }
 lawan.ketik = (r) => {
   if (r.type === 'typo') { salahKetik(r); asli.ketik(r.slot === EMAS ? { ...r, slot: -1 } : r); return; }
@@ -122,23 +124,33 @@ function masukBos(n, lanjut, sisa = 16) {
 const bacaRekor = () => { try { return JSON.parse(localStorage.getItem(REKOR)) ?? {}; } catch { return {}; } };
 function berakhir() { catat('HP habis.', 1600); after(1.9, tampilkan); }
 function tampilkan() {
-  const w = Math.round(T.wpm()), ak = T.akurasi(), semua = bacaRekor(), main = G.rank, bisa = dariHasil(w, ak), i = (r) => RANK.findIndex((x) => x.id === r.id);
+  const w = Math.round(T.wpm()), ak = T.akurasi(), semua = bacaRekor(), main = G.rank;
   // Sengaja memakai rank rendah tidak menguntungkan: hasilnya masuk rank yang sesuai kecepatan.
-  const naik = T.session.correct >= 150 && i(bisa) > i(main), r = naik ? bisa : main, hasil = { gelombang: S.n, skor: S.skor, wpm: w, akurasi: Math.round(ak * 10) / 10, nama: bacaNama(), tokoh: HERO.id }, lama = semua[r.id], baru = !lama || banding(hasil, lama) > 0;
+  const akurasi = Math.round(ak * 10) / 10, r = RANK.find((x) => x.id === rankHasil(main.id, S.log.reduce((a, k) => a + k[0], 0), w, akurasi)), naik = r.id !== main.id, hasil = { gelombang: S.n, skor: S.skor, wpm: w, akurasi, nama: bacaNama(), tokoh: HERO.id, papan: 1 }, lama = semua[r.id], baru = !lama || banding(hasil, lama) > 0;
   if (baru) { try { localStorage.setItem(REKOR, JSON.stringify({ ...semua, [r.id]: hasil })); } catch { /* mode privat */ } }
   const s = Math.round((performance.now() - G.started) / 1000), huruf = Object.entries(S.salah).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([h]) => h.toUpperCase()), beda = lama ? lama.gelombang - S.n : 0;
   $('endTitle').textContent = `Gelombang ${S.n}`; $('endText').textContent = `${bacaNama()}, rank ${main.nama}.`;
   const isi = [['Skor', S.skor.toLocaleString('id-ID')], ['Kecepatan', `${w} WPM`], ['Akurasi', `${ak.toFixed(1)}%`], ['Combo terbaik', S.terbaik], ['Bertahan', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], ['Sering salah', huruf.join(', ') || 'Tidak ada']];
   $('hasil').replaceChildren(...isi.flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; }));
   $('rekor').textContent = (naik ? `Kecepatan lo sudah setara rank ${r.nama}, jadi hasil ini dihitung di sana. ` : '') + (!lama ? `Rekor pertama lo di rank ${r.nama}!` : baru ? `Rekor baru! Sebelumnya gelombang ${lama.gelombang}, skor ${lama.skor.toLocaleString('id-ID')}.` : beda ? `Kurang ${beda} gelombang dari rekor lo.` : `Gelombangnya sama dengan rekor lo, kurang ${(lama.skor - S.skor).toLocaleString('id-ID')} skor.`);
-  $('naik').hidden = !naik; $('naik').textContent = `Main di rank ${bisa.nama}`; $('naik').onclick = () => { G.rank = gantiRank(bisa.id, w, ak); D.begin(null); };
-  G.state = 'selesai'; $('end').classList.add('on'); audio.setBgm('menu');
+  $('naik').hidden = !naik; $('naik').textContent = `Main di rank ${r.nama}`; $('naik').onclick = () => { G.rank = gantiRank(r.id, w, ak); D.begin(null); };
+  G.state = 'selesai'; $('end').classList.add('on'); audio.setBgm('menu'); S.kartu = { nama: bacaNama(), rank: r.nama, gelombang: S.n, skor: S.skor, wpm: w, akurasi, kata: S.kata, combo: S.terbaik, baru: baru && !!lama }; kirimHasil(r.id, { gelombang: S.n, skor: S.skor, wpm: w, akurasi, kata: S.log }, S.main);
 }
+/** Mengirim ke papan online, lalu menulis peringkatnya. Layar hasil tidak menunggu. */
+async function kirimHasil(rank, isi, janji) {
+  const P = $('peringkat'), masih = () => S.main === janji; P.textContent = 'Mengirim ke papan skor...'; const id = await janji, h = id ? await kirim({ id, ...isi }) : null; if (!masih()) return;
+  if (h?.ok) { P.textContent = h.isi.ditahan ? 'Cepat banget! Hasil ini dicek dulu sebelum tampil di papan.' : kalimat(h.isi.papan); const aku = h.isi.papan.baris.find((b) => b.saya); if (aku && aku.gelombang === isi.gelombang && aku.skor === isi.skor) Object.assign(S.kartu, { no: aku.no, semua: h.isi.papan.semua }); buka(h.isi.papan.rank, h.isi.papan); return; }
+  P.textContent = h?.kode ? h.isi.pesan : id ? 'Papan sedang tidak bisa dihubungi. Hasil ini dikirim lagi saat lo membuka halaman ini berikutnya.' : 'Papan sedang tidak bisa dihubungi, jadi hasil ini hanya tersimpan di komputer ini.'; buka(rank);
+}
+
+$('bagikan').onclick = (e) => { e.currentTarget.blur(); bukaKartu(S.kartu, { world, me, foe: S.n > 10 ? bos.milik(Math.floor((S.n - 1) / 10) * 10) : null, sembunyi: [...Object.values(kolam).flat(), ...(bos.foe ? [bos.foe] : [])], rumah: RUMAH }, NAMA_BOS); };
 
 // ---------- menu ----------
 D.jalankan();
 const sapa = () => { const r = bacaRekor(), x = RANK.filter((k) => r[k.id]).map((k) => `${k.nama} gelombang ${r[k.id].gelombang}`); $('halo').textContent = `Halo, ${bacaNama()}!${x.length ? ` Rekor lo: ${x.join(', ')}.` : ''}`; };
-$('gantiNama').onclick = async (e) => { e.currentTarget.blur(); await isiNama(); sapa(); }; $('gantiTokoh').onclick = () => location.reload();
+$('gantiNama').onclick = async (e) => { e.currentTarget.blur(); await isiNama(daftar); sapa(); buka(G.rank.id); }; $('gantiTokoh').onclick = () => location.reload();
+pasangPapan(G.rank.id);
 // Memilih tokoh memuat ulang halaman; namanya tidak perlu ditanya lagi.
-if (!(bacaNama() && performance.getEntriesByType('navigation')[0]?.type === 'reload')) await isiNama(); sapa();
+if (!(bacaNama() && performance.getEntriesByType('navigation')[0]?.type === 'reload')) await isiNama(daftar); else if (!localStorage.getItem('contoh_dungeon_pemain')) await daftar(bacaNama()); sapa();
+kirimTertunda().then(() => kirimLama(bacaRekor())).then(() => { if (G.state === 'menu') buka(G.rank.id); });
 if (import.meta.env.DEV) window.__c = { D, G, T, S, bos, kolam, kawan, ekor, world, me, pasangEmas };

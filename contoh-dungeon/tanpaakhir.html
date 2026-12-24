@@ -26,14 +26,31 @@
     <div class="row"><button id="play" class="go" type="button">Mulai</button><button id="cont" type="button" hidden>Lanjut</button><button id="gantiNama" type="button">Ganti nama</button></div>
     <p class="keys">Musuh datang terus sampai HP lo habis, dan makin lama makin bermacam-macam. Di gelombang 5, 15, dan seterusnya ada yang besar, butuh dua kata. Setiap 10 gelombang datang boss.<br>Kata tanpa salah ketik memberi skor lebih besar. Salah ketik? Musuh langsung menyerang.</p>
   </div></div>
-  <div class="cover" id="end"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><dl class="hasil" id="hasil"></dl><p class="rekor" id="rekor"></p><div class="row"><button id="again" class="go" type="button">Main lagi</button><button id="naik" type="button" hidden></button><button id="gantiTokoh" type="button">Ganti tokoh</button><button id="next" type="button">Ke Level 1</button></div></div></div>
+  <div class="cover" id="end"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><dl class="hasil" id="hasil"></dl><p class="rekor" id="rekor"></p><p class="rekor" id="peringkat" role="status"></p><div class="row"><button id="again" class="go" type="button">Main lagi</button><button id="bagikan" type="button">Bagikan kartu</button><button id="naik" type="button" hidden></button><button id="gantiTokoh" type="button">Ganti tokoh</button><button id="next" type="button">Ke Level 1</button></div></div></div>
+  <aside class="papan" aria-label="Papan skor">
+    <h2>Papan skor</h2>
+    <div class="papanRank" id="papanRank"></div>
+    <table id="papanTabel" hidden><thead><tr><th></th><th>Nama</th><th>Gelombang</th><th>Skor</th><th>WPM</th></tr></thead><tbody id="papanIsi"></tbody></table>
+    <p id="papanPesan" role="status"></p><p id="papanJuara"></p><p id="papanReset"></p>
+    <p class="data">Yang disimpan hanya nama, tokoh, dan hasil main, paling lama 30 hari. <button id="papanHapus" type="button" hidden>Hapus data gue</button></p>
+  </aside>
   <div class="cover" id="nama"><div class="panel">
     <h1>Siapa nama lo?</h1>
-    <p><label for="namaIsi">Pakai nama panggilan, jangan nama asli.</label></p>
+    <p><label for="namaIsi">Nama ini terlihat semua orang. Pakai nama panggilan, jangan nama asli.</label></p>
     <input id="namaIsi" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="namaPesan">
     <p class="pesan" id="namaPesan" role="alert"></p>
     <div class="row"><button id="namaOk" class="go" type="button">Pakai nama ini</button><button id="namaAcak" type="button">Acak lagi</button></div>
   </div></div>
+  <dialog class="kartu" id="kartu" aria-label="Kartu pencapaian">
+    <img id="kartuGambar" alt="">
+    <div>
+      <h2>Pamerkan!</h2>
+      <div class="kartuPilih" id="kartuPilih"></div>
+      <button id="kartuThreads" class="go" type="button">Kirim ke Threads</button><button id="kartuX" type="button">Kirim ke X</button><button id="kartuLain" type="button" hidden>Aplikasi lain</button><button id="kartuUnduh" type="button">Unduh gambar</button><button id="kartuSalin" type="button">Salin gambar</button>
+      <p id="kartuPesan" role="status"></p>
+      <button id="kartuTutup" type="button">Tutup</button>
+    </div>
+  </dialog>
   <div class="lines"></div><div class="strip a"></div><div class="strip b"></div>
   <div class="ulti" id="ulti"></div>
   <div class="flash" id="flash"></div>

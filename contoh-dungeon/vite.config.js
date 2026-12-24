@@ -25,7 +25,7 @@ const input = readdirSync(new URL('.', import.meta.url)).filter((f) => /^(index|
 
 // Suara, mesin ketik dan bank kata dipinjam dari ../perabot-kombat-3d (hanya dibaca).
 export default defineConfig({
-  base: './', plugins: [model(), medama()], server: { port: 5174, fs: { allow: ['..'] } },
+  base: './', plugins: [model(), medama()], server: { port: 5174, fs: { allow: ['..'] }, proxy: { '/api': process.env.PAPAN || 'http://localhost:5300' } },
   build: {
     target: 'es2022', chunkSizeWarningLimit: 900,
     // three dipisah: kode permainan berubah tiap rilis, three tidak, jadi pemain lama tidak mengunduhnya lagi.

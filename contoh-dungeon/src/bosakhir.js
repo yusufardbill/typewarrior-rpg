@@ -69,7 +69,7 @@ export function buatBos(D, c) {
   D.tiap.push((dt) => { if (foe?.root.visible) foe.update(dt); });
   D.mode.bos = { update, ketik, tutup, aktif: () => (main() ? [kartu, c.kartuEmas] : null), esc(i) { const w = i ? c.emas() : B.kata; T.ganti(i, w); (i ? c.kartuEmas : kartu).set(w); return true; },
     tunda(d) { if (B.s !== 'tunggu') return false; B.tunggu += d; q.z -= 0.6; return true; } }; // Kipli meniup: serangan berikutnya tertunda
-  return { B, muat, ada, mulai, main, get foe() { return foe; }, get huruf() { return B.kata; }, // dipakai ulti dan pemasangan kartu emas
+  return { B, muat, ada, milik: (n) => siap[bosKe(n)]?.foe ?? null, mulai, main, get foe() { return foe; }, get huruf() { return B.kata; }, // dipakai ulti dan pemasangan kartu emas
     ultiMulai() { D.tele(''); foe.stop(); ui(false); q.copy(c.rumah); world.kam = null; world.pakai = false; },
     ultiKena() { B.s = 'tunggu'; foe.play('kena'); pukul(ULTI_BOS); },
     ultiUsai() { world.arahkan(...CAM, 56, 5); if (B.s === 'kalah') return; ui(true); foe.stop(); istirahat(); kataBaru(); c.pasangEmas(); D.mark(); },
