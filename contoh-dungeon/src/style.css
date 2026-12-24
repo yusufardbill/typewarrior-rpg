@@ -54,3 +54,15 @@ button { pointer-events: auto; font: 800 16px/1 var(--ui); color: var(--ink); ba
 #lampu { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; } #lampu[hidden] { display: none; } #lampu i { width: 22px; height: 22px; background: #2a2630; opacity: .45; transition: opacity .1s, background .1s; } #lampu .h { border-radius: 50%; } #lampu .k { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 #lampu.hijau .h { background: #6fd07a; opacity: 1; } #lampu.kuning .k { background: #ffd24a; opacity: 1; } #lampu.merah .m { background: #f0503c; opacity: 1; } #lampu b { min-width: 110px; font-size: 20px; color: #fff6e4; text-shadow: 0 2px 0 #3a1f1a, 0 0 6px #3a1f1a; } #handBaris.merah .card { border-color: #f0503c; opacity: .6; }
 .hand .card.tumbuh { border-color: #6d9c4a; background: #eef5d8; }
+
+/* pilih tokoh di menu */
+.tokoh { display: flex; gap: 10px; margin-bottom: 10px; } .tokoh button { padding: 10px 16px; box-shadow: none; } .tokoh button[aria-pressed="true"] { background: var(--gold); outline: 3px solid var(--paper); outline-offset: 1px; } .tokoh button:disabled { opacity: .55; cursor: default; } .panel .gaya { font-size: 16px; margin-bottom: 16px; }
+#ui:has(#menu.on) .dock { visibility: hidden; }
+.me .tahan { color: #ffe39a; } .me .tahan:empty { display: none; }
+
+/* mode Tanpa Akhir */
+.papanSkor { display: flex; justify-content: center; align-items: baseline; gap: 22px; width: auto; white-space: nowrap; } .papanSkor b { font-size: 24px; color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; font-variant-numeric: tabular-nums; } .papanSkor #skor { font-size: 32px; color: #ffd866; } .papanSkor #combo { min-width: 112px; font-size: 20px; }
+#ui:has(.cover.on) .papanSkor, .akhir #ui:has(.cover.on) .dock { visibility: hidden; }
+.akhir #nama { background: #2c1d1a; z-index: 3; } #namaIsi { pointer-events: auto; user-select: text; -webkit-user-select: text; width: min(420px, 100%); margin-bottom: 10px; padding: 12px 18px; font: 700 27px/1.3 var(--mono); color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 13px; } #namaIsi:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; } .panel .pesan { min-height: 1.45em; margin-bottom: 14px; color: #ff9c85; }
+.hasil { display: grid; grid-template-columns: repeat(3, auto); grid-auto-flow: column; grid-template-rows: repeat(2, auto auto); justify-content: start; gap: 0 34px; margin-bottom: 18px; } .hasil dt { font-size: 14px; color: #dcc8a2; } .hasil dd { margin: 0 0 12px; font-size: 25px; font-weight: 800; line-height: 1.15; } .panel .rekor { color: #ffd866; }
+.bosAkhir { top: 66px; } @media (max-width: 900px) { .bosAkhir { left: 50%; transform: translateX(-50%); } }

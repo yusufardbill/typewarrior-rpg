@@ -1,4 +1,5 @@
 // Level 4, Sarang Mesin. Yang dilatih: menahan diri. Hijau mengetik, merah berhenti.
+import './layar.js';
 import { ARENA, jalankanAlur, pilihBeda, V } from './alur.js';
 import { buatBaris } from './baris.js';
 import { buatDuel } from './duel.js';
@@ -37,7 +38,7 @@ await jalankanAlur({ Dunia: Mesin, model: ['skru', 'blendread'], SAVE: 'contoh_d
       masuk: { lama: 4.6, awal() { foe.terbuka = false; catat('Lampunya jadi merah semua...', 1400); world.tanda = 'merah'; }, tiap(t, dt, B) { if (t > 1.2 && !foe.root.visible) { foe.root.visible = true; foe.first = true; foe.play('muncul'); } if (t > 1.7 && !B.kena) { B.kena = true; world.shake = 0.7; audio.playImpact(1); world.puffs.burst(q, 0.1, 30, ['#c9c0b0', '#8a8078'], 5, { s0: 0.3, s1: 0.7, g: -1, up: 0.3, life: 0.8 }); kilas($('nameBoss'), 2100); } if (t > 2.6 && t < 2.8 && foe.act !== 'raung') { foe.play('raung'); audio.playEnemyAttack('blender', true, 2); } if (t > 4.4) world.tanda = ''; } },
       momen: {
         mulai() { mt = 0; awalP = p.clone(); foe.play('ngamuk'); audio.duck(); audio.playEnemyAttack('blender', true, 2); world.arahkan(V(2.3, 3.1, -28.6), V(-0.7, 1.1, -36.6), 56, 3); catat('Pisaunya berputar penuh! Ketik hanya saat hijau.', 2800); },
-        aktif: () => baris.aktif(), ketik: (r) => baris.ketik(r), tutup() { baris.tutup(); world.tanda = ''; },
+        aktif: () => baris.aktif(), ketik: (r) => baris.ketik(r), tambah: baris.tambah, tutup() { baris.tutup(); world.tanda = ''; },
         update(dt) {
           const lalu = mt; mt += dt; const e = 1 - Math.exp(-5 * dt); p.x += (ARENA.tempat.x - p.x) * e; p.z += (ARENA.tempat.z + 0.6 - p.z) * e; q.lerp(ARENA.rumah, e); me.root.rotation.y = Math.PI; foe.root.rotation.y = Math.atan2(p.x - q.x, p.z - q.z);
           if (mt < 90) { if (foe.act !== 'ngamuk' && foe.act !== 'gigit' && foe.act !== 'kena') foe.play('ngamuk'); if (Math.random() < dt * 18) { const a = Math.random() * 6.28; world.puffs.one(q.x, 3, q.z, Math.cos(a) * 4, 2.5, Math.sin(a) * 4, acak(JUS), { life: 0.7, g: -8, s0: 0.2, s1: 0.08 }); }

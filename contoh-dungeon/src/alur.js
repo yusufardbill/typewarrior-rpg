@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../../perabot-kombat-3d/src/game/audio.js';
 import { loadModel } from './look.js';
-import { Mugsy } from './actors.js';
+import { buatHero, modelHero } from './pemain.js';
 import { Ombak } from './kopi.js';
 import { $, catat } from './ui.js';
 import { buatDasar } from './dasar.js';
@@ -11,8 +11,8 @@ export const ARENA = { rumah: V(0.1, 0, -36.3), tempat: V(-0.75, 0, -32.1), cam:
 
 /** o: { Dunia, SAVE, mulai, selesai, lanjut, bangun({ D, world, me, audio, muat }) -> { gelombang: [[..],[..],[..]], pesan: [..], kawan, duel, rintangan(), reset(cp) } } */
 export async function jalankanAlur(o) {
-  const world = new o.Dunia($('scene')), audio = new AudioEngine(), [M, S, K, ...muat] = await Promise.all(['mugsy', 'sendok', 'kompor', ...o.model].map(loadModel)); await world.load(); world.lubang = LUBANG;
-  const me = new Mugsy(M, S), sudah = { lawan: [false, false, false], rintangan: false, boss: false }; let ingat = -9, L = null;
+  const world = new o.Dunia($('scene')), audio = new AudioEngine(), [H, K, ...muat] = await Promise.all([modelHero(), ...['kompor', ...o.model].map(loadModel)]); await world.load(); world.lubang = LUBANG;
+  const me = buatHero(H), sudah = { lawan: [false, false, false], rintangan: false, boss: false }; let ingat = -9, L = null;
   const perang = (i, lalu) => L.kawan.mulai(L.gelombang[i], () => { sudah.lawan[i] = true; catat(L.pesan[i], 2600); lalu?.(); });
   const D = buatDasar({ world, me, audio, SAVE: o.SAVE, modelKompor: K, ombak: new Ombak(world.scene), mulai: o.mulai, selesai: o.selesai, lanjut: o.lanjut,
     kompor: [{ x: -2.7, z: 7.4, bangun: [-1.2, 7.2], boleh: () => true }, { x: 2.4, z: -19.4, bangun: [1, -19.2], boleh: () => sudah.lawan[1] }, { x: -4.2, z: -28.2, bangun: [-3, -28.9], boleh: () => sudah.lawan[2], penuh: true }],
@@ -29,7 +29,7 @@ export async function jalankanAlur(o) {
   D.jalankan(); if (import.meta.env.DEV) window.__c = { D, G: D.G, T: D.T, sudah, world, me, ...L };
 }
 /** n ekor, masing-masing beberapa kata; semua huruf awal yang bisa tampil bersamaan berbeda. calon(i): daftar pilihan (string[]) untuk ekor ke-i. */
-export function pilihBeda(n, calon, lama) {
-  let h = []; for (let coba = 0; coba < 400; coba++) { h = []; for (let i = 0; i < n; i++) { const c = calon(i); h.push(c[Math.floor(Math.random() * c.length)]); } const milik = h.map((k) => new Set(k.map((w) => w[0]))), rata = h.flat(); if (new Set(rata).size === rata.length && (coba > 200 || rata.every((w) => !lama.includes(w))) && milik.every((a, i) => milik.every((b, j) => i >= j || [...a].every((x) => !b.has(x))))) break; }
+export function pilihBeda(n, calon, lama, rnd = Math.random) {
+  let h = []; for (let coba = 0; coba < 400; coba++) { h = []; for (let i = 0; i < n; i++) { const c = calon(i); h.push(c[Math.floor(rnd() * c.length)]); } const milik = h.map((k) => new Set(k.map((w) => w[0]))), rata = h.flat(); if (new Set(rata).size === rata.length && (coba > 200 || rata.every((w) => !lama.includes(w))) && milik.every((a, i) => milik.every((b, j) => i >= j || [...a].every((x) => !b.has(x))))) break; }
   lama.push(...h.flat()); if (lama.length > 24) lama.splice(0, lama.length - 24); return h;
 }

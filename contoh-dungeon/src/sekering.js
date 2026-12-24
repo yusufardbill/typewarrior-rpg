@@ -15,5 +15,5 @@ export function buatSekering(D) {
   }
   function update(dt) { if (B.terang && (B.baca -= dt) <= 0) { B.terang = false; kelas(); } B.tekan += dt / B.o.lama * G.tempo; if (B.tekan >= 1) { B.tekan = 0; if (B.o.habis) { nyala(); B.o.habis(); } else setrum(8); } }
   function tutup() { $('handPapan').hidden = true; $('handPapan').classList.remove('on'); }
-  return { B, kartu, mulai, ketik, update, tutup, nyala };
+  return { B, tambah: (d) => { B.tekan = Math.max(0, B.tekan - d / B.o.lama); }, kartu, mulai, ketik, update, tutup, nyala };
 }

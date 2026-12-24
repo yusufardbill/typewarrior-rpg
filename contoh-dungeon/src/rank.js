@@ -1,6 +1,7 @@
 // Tes mengetik singkat sebelum main. Hasilnya menentukan rank, dan rank menentukan kerasnya musuh dan rintangan.
 import { classifyKey } from '../../perabot-kombat-3d/src/game/typingEngine.js';
 import { $, teksView } from './ui.js';
+import { menuTokoh } from './tokoh.js';
 const SAVE = 'contoh_dungeon_rank', LAMA = 30;
 // luka: pengali HP yang hilang. gelombang: kawanan di pertarungan kedua. sela: detik antar serangan Buzzo. penyerang: Buzzo yang boleh menyerang bersamaan. besar: berapa Buzzo besar per gelombang. putaran: kalimat katup. air: detik sampai penuh pada tempo 1.
 export const RANK = [
@@ -13,6 +14,7 @@ const KALIMAT = ['pagi ini dapur masih sepi dan kopi baru saja diseduh', 'nasi h
 /** WPM bersih = WPM dikali akurasi, supaya mengetik asal cepat tidak menaikkan rank. */
 export const dariHasil = (wpm, akurasi) => RANK.findLast((r) => wpm * akurasi / 100 >= r.min) ?? RANK[0];
 export function bacaRank() { try { const v = JSON.parse(localStorage.getItem(SAVE)), r = RANK.find((x) => x.id === v?.id); return r ? { ...r, wpm: v.wpm, akurasi: v.akurasi } : null; } catch { return null; } }
+export const gantiRank = (id, wpm, akurasi) => simpan(id, wpm, akurasi);
 function simpan(id, wpm, akurasi) { try { localStorage.setItem(SAVE, JSON.stringify({ id, wpm, akurasi })); } catch { /* mode privat */ } return bacaRank() ?? RANK.find((r) => r.id === id); }
 /** Kecepatan musuh: 40 WPM = 1. Pemain pelan mendapat musuh pelan. */
 export const tempoDari = (wpm, rank) => Math.min(1.7, Math.max(0.42, (wpm || rank.wpm || rank.awal) / 40));
@@ -55,7 +57,7 @@ export function tesRank(audio) {
 }
 /** Baris rank di menu + tombol tes ulang. ganti(rank) dipanggil setiap rank berubah. */
 export function menuRank(audio, ganti) {
-  const p = document.createElement('p'), t = document.createElement('span'), b = document.createElement('button'); p.className = 'rank'; b.type = 'button'; p.append(t, b); $('menu').querySelector('.row').before(p);
+  menuTokoh(); const p = document.createElement('p'), t = document.createElement('span'), b = document.createElement('button'); p.className = 'rank'; b.type = 'button'; p.append(t, b); $('menu').querySelector('.row').before(p);
   const isi = () => { const r = bacaRank(); t.textContent = r ? `Rank ${r.nama}${r.wpm ? ` (${r.wpm} WPM)` : ''}` : 'Belum ada rank'; b.textContent = r ? 'Tes ulang' : 'Tes 30 detik'; };
   b.onclick = async () => { ganti(await tesRank(audio)); isi(); b.blur(); }; isi();
   /** Dipakai tombol mulai: tes dulu kalau belum pernah. */

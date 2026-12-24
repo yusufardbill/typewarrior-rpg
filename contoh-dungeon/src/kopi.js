@@ -38,15 +38,15 @@ export class Genangan {
 
 /** Jejak sabetan sendok: sapuan kuas melengkung yang menyusut dari ekornya. */
 export class Sapuan {
-  constructor(scene) {
+  constructor(scene, tepi = new THREE.Color(0.95, 0.62, 0.25), inti = new THREE.Color(1, 0.97, 0.86)) {
     this.list = Array.from({ length: 3 }, () => {
-      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 } },
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, c1: { value: new THREE.Color(tepi) }, c2: { value: new THREE.Color(inti) } },
         vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: `varying vec2 q; uniform float k; void main(){
+        fragmentShader: `varying vec2 q; uniform float k; uniform vec3 c1; uniform vec3 c2; void main(){
           float a = (atan(q.y, q.x) + 2.3) / 4.6, r = length(q); float head = smoothstep(0., .45, k) * 1.15, tail = smoothstep(.25, 1., k) * 1.15;
           float w = sin(clamp((a - tail) / max(.01, head - tail), 0., 1.) * 3.1416); float inner = 1. - .42 * w + .03 * sin(a * 40.);
           float m = step(tail, a) * step(a, head) * smoothstep(inner - .02, inner + .02, r) * smoothstep(1., .97, r); if (m < .02) discard;
-          gl_FragColor = vec4(mix(vec3(.95, .62, .25), vec3(1., .97, .86), smoothstep(inner, .96, r)), m * .95);
+          gl_FragColor = vec4(mix(c1, c2, smoothstep(inner, .96, r)), m * .95);
           #include <colorspace_fragment>
         }` });
       const o = new THREE.Mesh(new THREE.RingGeometry(0.4, 1, 48, 1, -2.3, 4.6), m); o.visible = false; o.renderOrder = 7; scene.add(o); return o;

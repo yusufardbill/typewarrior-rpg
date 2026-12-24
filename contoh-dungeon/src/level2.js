@@ -1,11 +1,14 @@
 // Level 2, contoh satu ruangan: kompor -> lawan Buzzo -> pijakan busa -> kompor -> lawan Buzzo -> bilik katup -> gerbang turun.
 // Mengetik untuk melawan musuh, diselingi rintangan yang juga dilewati dengan mengetik.
+import './layar.js';
 import * as THREE from 'three';
 import { AudioEngine } from '../../perabot-kombat-3d/src/game/audio.js';
 import { classifyKey } from '../../perabot-kombat-3d/src/game/typingEngine.js';
-import { CHARACTERS } from '../../perabot-kombat-3d/src/data/characters.js';
 import { loadModel } from './look.js';
-import { Buzzo, Kompor, Mugsy } from './actors.js';
+import { Buzzo, Kompor } from './actors.js';
+import { buatAdegan, buatHero, modelHero } from './pemain.js';
+import { buatSifat } from './sifat.js';
+import { HERO } from './tokoh.js';
 import { clamp, ease, key, lerp } from './rig.js';
 import { Ombak } from './kopi.js';
 import { KetikBebas } from './ketik.js';
@@ -23,34 +26,37 @@ const KAWANAN = [[[1, 1, 1], [1, 2, 1]], [[1, 1, 1], [1, 2, 1], [2, 1, 2]]];
 // Satu daftar per bagian kanal: makin jauh, makin banyak lompatan.
 const LANGKAH = ['pijakan, seberang, terapung, cekatan, berbusa, melayang, gelembung, lompatan', 'jaga imbang, awan tipis, busa licin, lompat jauh, kaki ringan, terus maju, pelan saja, hati hati', 'jangan jatuh, satu lagi ya, lekas lompat, hampir tiba, busa menipis, tahan napas, sedikit lagi, cepat pindah'].map(kata);
 const KATUP = kata('putar katup besi tua, tutup aliran deras, kencangkan baut pipa, tahan napas lalu putar, sumbat pipa yang bocor, dorong roda berkarat, tarik tuas sampai rapat');
-const UAP = kata('semprot, jebak, gebyur, hempas, letupkan, buang uap, mendesis, uap panas, embuskan, kukus dia, didihkan, wusss, yang panas'), BANJIR = CHARACTERS[0].skills[2].words;
-const KOPI = ['#4a2414', '#6b3518', '#8d4e25', '#c98a4e'], AIR = ['#e6f7ee', '#7fc4bd', '#3f8f8f', '#bfe6dc'];
+const UAP = kata('semprot, jebak, gebyur, hempas, letupkan, buang uap, mendesis, uap panas, embuskan, kukus dia, didihkan, wusss, yang panas'), BANJIR = HERO.skills[4].words;
+const KOPI = HERO.warna, AIR = ['#e6f7ee', '#7fc4bd', '#3f8f8f', '#bfe6dc'];
 const TITIK = [V(0, 0, KANAL.z0 + 0.35), V(0, 0, -1.7), V(0, 0, -6.3), V(0, 0, KANAL.z1 - 0.5)];
 const DIRI = V(2.75, 0, -24.35), MULUT = V(-3.0, 2.0, -25.6);
 
 const world = new Saluran($('scene')), audio = new AudioEngine(), scene = world.scene;
-const [M, D, B, K, SP] = await Promise.all(['mugsy', 'sendok', 'buzzo', 'kompor', 'sporge'].map(loadModel)); await world.load();
-const me = new Mugsy(M, D), buzzo = new Buzzo(B), kawan = [buzzo, new Buzzo(B), new Buzzo(B)], ombak = new Ombak(scene);
+const [H, B, K, SP] = await Promise.all([modelHero(), ...['buzzo', 'kompor', 'sporge'].map(loadModel)]); await world.load();
+const me = buatHero(H), buzzo = new Buzzo(B), kawan = [buzzo, new Buzzo(B), new Buzzo(B)], ombak = new Ombak(scene);
 const kompor = [[-2.7, 7.4], [2.9, -13.6], [-5.6, -18.9]].map(([x, z]) => { const k = new Kompor(K); k.root.position.set(x, 0, z); scene.add(k.root); world.fire(k, z); world.colliders.push({ minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5 }); return k; });
 kawan.forEach((b) => { b.root.scale.setScalar(1.15); b.root.visible = false; scene.add(b.root); }); scene.add(me.root);
 const T = new KetikBebas(), keys = { f: 0, b: 0, l: 0, r: 0 }, vel = { x: 0, z: 0 }, xy = {}, now = () => performance.now();
-const G = { state: 'menu', mode: null, hp: 110, max: 110, xp: 0, cp: -1, cpXp: 0, tempo: 1, t: 0, queue: [], jatuh: 0, kalah: 0, jeda: 0, started: 0 };
+const G = { state: 'menu', mode: null, hp: HERO.hp, max: HERO.hp, xp: 0, cp: -1, cpXp: 0, tempo: 1, t: 0, queue: [], jatuh: 0, kalah: 0, jeda: 0, started: 0 };
 G.rank = bacaRank() ?? RANK[1]; const after = (t, f) => G.queue.push({ t, f }), efek = buatJurus({ world, me, audio, after, G });
 const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch { /* mode privat */ } } };
 
 const N = { air: 0, laju: 0, putaran: 0, sudut: 0, buzz: 'pergi', bt: 0, kena: 0 }; // bilik katup
-const boss = buatBoss(SP, { world, me, audio, after, G, T, N, efek, ombak, hud: () => hud(), addXp: (n) => addXp(n), luka: (n) => luka(n), tele: (...a) => tele(...a), mark: () => mark(), selesai: () => { world.door(1, true); G.cpXp = G.xp; store.set({ cp: 2, xp: G.xp, lawan2: true, boss: true }); catat('Gerbang ke lantai berikutnya terbuka.', 3000); } });
+const sifat = buatSifat({ world, me, audio, duel: () => G.mode === 'boss', pulih(n) { const a = Math.min(n, G.max - G.hp); G.hp += a; return a; },
+  tunda(d) { if (G.mode !== 'lawan') return false; A.sela = Math.max(0, A.sela) + d; kawan.forEach((b) => { if (!b.hidup) return; if (b.s === 'incar') { b.s = 'terbang'; b.st = 0; b.stop(); } if (b.s === 'terbang') b.root.position.z -= 1.3; }); return true; },
+  tambah(d) { if (G.mode === 'langkah') L.penuh = 1 + d * 0.55; else if (G.mode === 'katup') N.air = Math.max(0.02, N.air - d / G.rank.air); else if (G.mode === 'boss') boss.tambah(d); } });
+const boss = buatBoss(SP, { sifat, world, me, audio, after, G, T, N, efek, ombak, hud: () => hud(), addXp: (n) => addXp(n), luka: (n) => luka(n), tele: (...a) => tele(...a), mark: () => mark(), selesai: () => { world.door(1, true); G.cpXp = G.xp; store.set({ cp: 2, xp: G.xp, lawan2: true, boss: true }); catat('Gerbang ke lantai berikutnya terbuka.', 3000); } });
 // ---------- tampilan ----------
 const kartu = (host, nama, cls = '') => { const c = document.createElement('div'); c.className = `card ${cls}`; const v = teksView(c), i = document.createElement('small'), b = document.createElement('b'); b.textContent = nama; i.append(b); c.append(i); host.append(c); return v; };
-const cPutar = kartu($('hand'), 'Putar katup'), cUap = kartu($('hand'), 'Jebak Buzzo dengan uap', 'uap'), cUlti = kartu($('gold'), 'Banjir Kafein: air surut, katup maju satu putaran', 'gold');
+const cPutar = kartu($('hand'), 'Putar katup'), cUap = kartu($('hand'), 'Jebak Buzzo dengan uap', 'uap'), cUlti = kartu($('gold'), `${HERO.skills[4].name}: air surut, katup maju satu putaran`, 'gold');
 const label = [0, 1, 2].map(() => { const c = document.createElement('div'); c.className = 'lab'; c.hidden = true; $('labels').append(c); return teksView(c); });
 const aktif = () => (G.mode === 'lawan' ? label : G.mode === 'langkah' ? label.slice(0, 2) : G.mode === 'katup' ? [cPutar, cUap, cUlti] : boss.aktif());
-function hud() { $('meHp').style.transform = `scaleX(${clamp(G.hp / G.max)})`; $('meHpText').textContent = `Mugsy ${Math.max(0, Math.ceil(G.hp))}/${G.max}`; $('xp').style.transform = `scaleX(${G.xp / 100})`; $('xpBox').classList.toggle('full', G.xp >= 100); $('tel').textContent = T.session.typed ? `${Math.round(T.wpm())} WPM   ${T.akurasi().toFixed(0)}% akurat` : ''; }
+function hud() { $('meHp').style.transform = `scaleX(${clamp(G.hp / G.max)})`; $('meHpText').textContent = `${HERO.nama} ${Math.max(0, Math.ceil(G.hp))}/${G.max}`; $('xp').style.transform = `scaleX(${G.xp / 100})`; $('xpBox').classList.toggle('full', G.xp >= 100); $('tel').textContent = T.session.typed ? `${Math.round(T.wpm())} WPM   ${T.akurasi().toFixed(0)}% akurat` : ''; }
 function mark() { aktif()?.forEach((v, i) => { v.cur(i === T.lock ? T.maju[i] : -1); v.box.classList.toggle('lock', i === T.lock); }); }
 function pasang(i, t) { T.ganti(i, t); const v = aktif()[i]; v.set(t); v.box.classList.toggle('kosong', !t); }
 function addXp(n) { const f = G.xp >= 100; G.xp = Math.min(100, G.xp + n); if (!f && G.xp >= 100) { audio.playPickup(); if (G.mode === 'katup') munculUlti(); else if (G.mode === 'boss') catat('XP penuh! Kartu emas muncul setelah kata ini.', 1800); else catat('XP penuh! Ultinya menunggu di bilik katup.', 2200); } hud(); }
 function tele(text, k, q = buzzo.root.position, y = 1.5) { $('tele').hidden = !text; if (text) { $('teleText').textContent = text; $('teleBar').style.transform = `scaleX(${clamp(k)})`; world.screen(q, q.y + y, xy); $('tele').style.transform = `translate(${clamp(xy.x, 120, world.w - 120)}px, ${Math.max(84, xy.y)}px)`; } }
-function luka(n) { if (['kalah', 'ulti', 'bossUlti'].includes(G.mode)) return; n = Math.max(1, Math.round(n * G.rank.luka)); G.hp -= n; me.flash(1, 0.25, 0.15); audio.playImpact(0.7); world.shake = Math.max(world.shake, 0.22); pop(world, me.root.position, me.root.position.y + 1.9, `-${n}`, 'hurt'); hud(); if (G.hp <= 0) kalah('HP habis.'); }
+function luka(n) { if (['kalah', 'ulti', 'bossUlti'].includes(G.mode)) return; n = sifat.tahan(Math.max(1, Math.round(n * G.rank.luka))); if (!n) return; G.hp -= n; me.flash(1, 0.25, 0.15); audio.playImpact(0.7); world.shake = Math.max(world.shake, 0.22); pop(world, me.root.position, me.root.position.y + 1.9, `-${n}`, 'hurt'); hud(); if (G.hp <= 0) kalah('HP habis.'); }
 function kalah(sebab) { if (G.mode === 'kalah') return; G.mode = 'kalah'; G.kalah++; tele(''); tutupUi(); me.play('jatuh'); audio.playGameOver(); catat(sebab, 2200); after(1.7, () => $('fade').classList.add('on')); after(2.3, () => { reset(G.cp); me.play('bangun'); $('fade').classList.remove('on'); }); }
 function tutupUi() { label.forEach((l) => { l.box.hidden = true; }); $('hand').classList.remove('on'); $('gold').classList.remove('on'); boss.tutup(); }
 const cipratan = (p, y, n, k = 4) => world.puffs.burst(p, y, n, AIR, k, { s0: 0.24, s1: 0.08, g: -10, up: 1.6 });
@@ -60,6 +66,7 @@ function type(e) {
   if (G.mode === 'langkah' && L.jeda > 0) return;
   const v = aktif(), r = T.type(k, now()); if (r.slot >= 0 && !v[r.slot]) return; if (r.slot >= 0) v[r.slot].tanda(r.index, r.type !== 'typo');
   if (r.type === 'typo') { audio.playKeyTypo(); (r.slot >= 0 ? [v[r.slot]] : v).forEach((c) => c.goyang()); } else { audio.playKeyHit(); if (G.mode !== 'lawan' && G.mode !== 'boss') addXp(1); }
+  if (r.type === 'typo') sifat.typo(); else if (r.type === 'complete') sifat.kata(!T.salah[r.slot]);
   if (r.type !== 'typo') G.tempo = tempoDari(T.wpm(), G.rank);
   if (G.mode === 'boss') { boss.ketik(r, now()); hud(); mark(); return; } (G.mode === 'lawan' ? ketikLawan : G.mode === 'langkah' ? ketikLangkah : ketikKatup)(r); hud(); mark();
 }
@@ -87,8 +94,8 @@ function ketikLawan(r) {
     efek.jurus(J, { x: q.x, z: q.z }, Math.max(0.8, q.y), 1.2, [0.27, 0.6, 0.37][J], () => { b.flash(); audio.playImpact(0.7); world.shake = 0.18; const p = me.root.position, d = Math.hypot(q.x - p.x, q.z - p.z) || 1; b.v = { x: (q.x - p.x) / d * 7, z: (q.z - p.z) / d * 7 }; world.puffs.burst(q, q.y, 10, ['#8a7fb0', '#e8c65a', ...KOPI], 4, { s0: 0.2, s1: 0.05 }); pop(world, q, q.y + 1, 'Masih kuat!', 'small'); }); return;
   }
   b.hidup = false; b.s = 'diam'; b.st = 0; b.stop(); addXp(2 + (T.salah[i] ? 0 : 1)); label[i].box.hidden = true; pasang(i, '');
-  efek.jurus(J, { x: q.x, z: q.z }, Math.max(0.8, q.y), 1.0, [0.27, 0.6, 0.37][J], () => { const p = me.root.position, d = Math.hypot(q.x - p.x, q.z - p.z) || 1; b.s = 'mati'; b.st = 0; b.v = { x: (q.x - p.x) / d * 5, y: 4.5, z: (q.z - p.z) / d * 5 }; b.play('terpelanting'); b.flash(); audio.playImpact(0.6); audio.playEnemyDefeated(); world.shake = 0.15; world.puffs.burst(q, q.y, 16, ['#8a7fb0', '#e8c65a', '#ffffff', ...KOPI], 4.5, { s0: 0.24, s1: 0.05 }); pop(world, q, q.y + 0.8, ['Tebas!', 'Splash!', 'Buk!'][J], 'small'); });
-  if (kawan.every((x) => !x.hidup)) after(1.5, () => { if (G.mode !== 'lawan' || g !== A.gelombang) return; if (A.gelombang < (A.tempat ? G.rank.gelombang : 2)) { catat('Masih ada lagi! Seteguk kopi: +12 HP', 1500); G.hp = Math.min(G.max, G.hp + 12); hud(); kawanan(); } else beresLawan(); });
+  efek.jurus(J, { x: q.x, z: q.z }, Math.max(0.8, q.y), 1.0, [0.27, 0.6, 0.37][J], () => { const p = me.root.position, d = Math.hypot(q.x - p.x, q.z - p.z) || 1; b.s = 'mati'; b.st = 0; b.v = { x: (q.x - p.x) / d * 5, y: 4.5, z: (q.z - p.z) / d * 5 }; b.play('terpelanting'); b.flash(); audio.playImpact(0.6); audio.playEnemyDefeated(); world.shake = 0.15; world.puffs.burst(q, q.y, 16, ['#8a7fb0', '#e8c65a', '#ffffff', ...KOPI], 4.5, { s0: 0.24, s1: 0.05 }); pop(world, q, q.y + 0.8, HERO.seru[J], 'small'); });
+  if (kawan.every((x) => !x.hidup)) after(1.5, () => { if (G.mode !== 'lawan' || g !== A.gelombang) return; if (A.gelombang < (A.tempat ? G.rank.gelombang : 2)) { catat(`Masih ada lagi! ${HERO.jeda}`, 1500); G.hp = Math.min(G.max, G.hp + 12); hud(); kawanan(); } else beresLawan(); });
 }
 function beresLawan() { G.mode = null; A.beres[A.tempat] = true; world.mode = 'jalan'; me.duel = 0; audio.setBgm('explore'); audio.playPickup(); if (A.tempat) { G.lawan2 = true; G.cpXp = G.xp; store.set({ cp: 1, xp: G.xp, lawan2: true }); world.door(0, true); catat('Gerbang bilik terbuka.', 2400); } else catat('Aman. Dekati air, ketik untuk melompat.', 3000); }
 function updateLawan(dt) {
@@ -110,13 +117,13 @@ function updateMati(dt) { for (const b of kawan) if (b.s === 'mati' && b.root.vi
 // Satu huruf = satu lompatan. Dua jalur per bagian, pilih dengan huruf pertama. Busa tenggelam kalau terlalu lama dipijak atau saat typo.
 const L = { bagian: 0, u: 0, ke: 0, jalur: -1, titik: [[], []], sisa: 1, jeda: 0, sisi: 0, sisiT: 0 };
 function mulaiLangkah(b) {
-  G.mode = 'langkah'; keys.f = keys.b = keys.l = keys.r = 0; vel.x = vel.z = 0; me.duel = 0; L.bagian = b; L.u = L.ke = 0; L.jalur = -1; L.sisa = 1; const a = TITIK[b], c = TITIK[b + 1];
+  G.mode = 'langkah'; keys.f = keys.b = keys.l = keys.r = 0; vel.x = vel.z = 0; me.duel = 0; L.bagian = b; L.u = L.ke = 0; L.jalur = -1; L.sisa = L.penuh ?? 1; const a = TITIK[b], c = TITIK[b + 1];
   let k1, k2; const D2 = LANGKAH[b]; do { k1 = acak(D2); k2 = acak(D2); } while (k1[0] === k2[0] || k1 === L.lama || k2 === L.lama); L.lama = k1; T.atur([k1, k2]); T.pindah = false;
   [k1, k2].forEach((w, s) => { const n = w.length; L.titik[s] = Array.from({ length: n + 1 }, (_, i) => { const q = i / n, m = s ? 1 : -1; return i === 0 ? a.clone() : i === n ? c.clone() : V(m * (Math.sin(q * Math.PI) * 2.7 + 0.35), -0.28, lerp(a.z, c.z, q)); }); label[s].set(w); label[s].box.hidden = false; });
   world.busa.forEach((o) => { o.visible = false; o.tenggelam = 0; }); let i = 0; L.busa = [[], []]; L.titik.forEach((t, s) => t.slice(1, -1).forEach((p) => { const o = world.busa[i++]; o.position.copy(p); o.rotation.y = i * 1.3; o.visible = true; o.k = 0; o.tunda = i * 0.03; L.busa[s].push(o); })); mark();
 }
 function ketikLangkah(r) {
-  if (r.slot >= 0 && r.type !== 'typo') { if (L.jalur < 0) { L.jalur = r.slot; label[1 - r.slot].box.hidden = true; T.ganti(1 - r.slot, ''); } L.ke = T.maju[r.slot]; L.sisa = 1; }
+  if (r.slot >= 0 && r.type !== 'typo') { if (L.jalur < 0) { L.jalur = r.slot; label[1 - r.slot].box.hidden = true; T.ganti(1 - r.slot, ''); } L.ke = T.maju[r.slot]; L.sisa = L.penuh ?? 1; }
   if (r.type === 'typo') { if (L.ke > 0) { L.sisa -= 0.45; cipratan(me.root.position, KANAL.y + 0.1, 8, 2.5); pop(world, me.root.position, 1.9, 'Goyah!', 'small'); } }
   if (r.type === 'complete') { if (!T.salah[r.slot]) addXp(3); audio.playPickup(); }
 }
@@ -164,7 +171,7 @@ function uap() {
   pop(world, q, q.y + 1, 'Kena jebakan!', 'big'); addXp(3);
 }
 function updateKatup(dt) {
-  N.air += dt / G.rank.air * N.laju * G.tempo; if (N.air >= 1) { kalah('Kopinya kebanyakan air.'); return; }
+  N.air += dt / G.rank.air * N.laju * G.tempo; if (N.air >= 1) { kalah(HERO.banjir); return; }
   const q = buzzo.root.position, p = me.root.position; N.bt -= N.buzz === 'kena' ? -dt : dt;
   if (N.buzz === 'tunggu' && N.bt < 0) { N.buzz = 'incar'; N.lama2 = N.bt = Math.max(2, 3.4 / G.tempo); buzzo.s = ''; buzzo.root.visible = true; buzzo.root.scale.setScalar(1.15); buzzo.first = true; q.set(-6.5, 5, -20); buzzo.play('incar'); pasang(1, pilih(UAP, T.teks[0].slice(T.maju[0]), T.teks[2])); audio.playTimerWarning(); if (!G.kenal) { G.kenal = true; kilas($('name'), 2400); } mark(); }
   else if (N.buzz === 'incar') { const e = 1 - Math.exp(-4 * dt); q.x += (-0.9 - q.x) * e; q.y += (2.0 + N.air * 0.8 - q.y) * e; q.z += (-24.7 - q.z) * e; buzzo.root.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); tele('Buzzo mengincar!', 1 - N.bt / N.lama2); if (N.bt < 0) { tele(''); N.buzz = 'sambar'; N.bt = 0.32; buzzo.play('sambar'); pasang(1, ''); mark(); audio.playEnemyAttack('blender'); } }
@@ -186,21 +193,25 @@ function updateSurut(dt) {
 }
 // ---------- ulti: ombak kopi menjebol katup ----------
 const U = { p: V(0, 0, 0), l: V(0, 0, 0), fov: 50, dim: 0, glow: 0, gy: 2, gz: 0 };
-function ulti() { G.mode = 'ulti'; G.it = 0; G.xp = 0; hud(); tele(''); tutupUi(); $('air').hidden = true; world.kam = null; world.pakai = false; world.cine = U; document.body.classList.add('cine'); kilas($('ulti'), 1200); me.play('ulti'); me.ut = 0; G.pecah = false; audio.duck(); audio.noise('bandpass', [180, 2600], 1, 0.3, { q: 1.6, attack: 0.6 }); audio.tone([48, 110], 1, 0.45, { type: 'triangle', attack: 0.5 }); }
-function updateUlti(dt) {
-  const t = G.it += dt, p = me.root.position, z = key(t, [[1, DIRI.z], [1.6, -20.8], [2.2, -21.6], [2.85, -25]]), H = key(t, [[1.2, 0], [1.9, 2.9], [2.7, 3.4], [2.95, 0.6], [3.3, 0]]); me.ut = t; me.root.rotation.y = Math.PI;
+const ribut = buatAdegan(world), SARING = V(0.2, 0, -26.4);
+function ulti() { G.mode = 'ulti'; G.it = 0; G.xp = 0; hud(); tele(''); tutupUi(); $('air').hidden = true; world.kam = null; world.pakai = false; world.cine = U; document.body.classList.add('cine'); kilas($('ulti'), 1200); me.play('ulti'); me.ut = 0; G.pecah = false; audio.duck(); if (ribut) return; audio.noise('bandpass', [180, 2600], 1, 0.3, { q: 1.6, attack: 0.6 }); audio.tone([48, 110], 1, 0.45, { type: 'triangle', attack: 0.5 }); }
+function ombakKopi(t, dt) {
+  const p = me.root.position, z = key(t, [[1, DIRI.z], [1.6, -20.8], [2.2, -21.6], [2.85, -25]]), H = key(t, [[1.2, 0], [1.9, 2.9], [2.7, 3.4], [2.95, 0.6], [3.3, 0]]); me.ut = t; me.root.rotation.y = Math.PI;
   p.x = lerp(p.x, t < 1 ? DIRI.x : 1.2, Math.min(1, dt * 4)); if (t < 2.85) { p.z = z; p.y = key(t, [[1, 0], [1.45, 3], [1.9, 3], [2.7, 3.6]]); } else { const k = clamp((t - 2.85) / 0.75); p.y = lerp(3.6, 0, k) + Math.sin(k * Math.PI) * 0.8; p.z = lerp(-25, -23.6, k); }
   ombak.set(Math.min(z, -20.5) - Math.max(0, t - 2.85) * 3, H, 4.2, t); if (buzzo.root.visible && t > 2.2) { if (N.buzz !== 'kena') { N.buzz = 'kena'; N.v = { x: 6, y: 6, z: -3 }; buzzo.play('terpelanting'); } terbang(dt); }
   if (t < 1) { U.p.set(lerp(0.2, 0.7, t), 0.75 + airY(), lerp(-27.2, -26.8, t)); U.l.set(p.x, 0.95, p.z); U.fov = 46; } else if (t < 2.85) { U.p.set(6.6, 1.9 + N.air, lerp(-25.6, -26.4, (t - 1) / 1.85)); U.l.set(0.6, 2.75, z - 0.4); U.fov = 66; } else { U.p.set(5.4, 3.2, -18.6); U.l.set(1.2, 1.3, -25); U.fov = 62; }
   if (t < 1 || (t > 1 && t < 2.8)) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; world.puffs.one(p.x + Math.cos(a), p.y + 0.6, p.z + Math.sin(a), -Math.sin(a) * 4, 2, Math.cos(a) * 4, Math.random() < 0.2 ? '#ffd27a' : acak(KOPI), { life: 0.6, g: t < 1 ? 0 : -9, s0: 0.2, s1: 0.1 }); }
+}
+function updateUlti(dt) {
+  const t = G.it += dt, p = me.root.position; if (ribut) { ribut.adegan(t, dt, { me, q: SARING, foe: null, K: U, tempat: DIRI, rumah: SARING, audio }); if (buzzo.root.visible && t > 1.6) { if (N.buzz !== 'kena') { N.buzz = 'kena'; N.v = { x: 6, y: 6, z: -3 }; buzzo.play('terpelanting'); } terbang(dt); } } else ombakKopi(t, dt);
   U.dim = key(t, [[0, 0], [0.3, 0.8], [2.8, 0.7], [2.9, 0]]); U.glow = key(t, [[0, 0], [0.9, 8], [2.8, 6], [2.9, 40], [3.5, 0]]); U.gy = p.y + 1.9; U.gz = p.z - 0.7;
   if (t > 2.85) { N.sudut -= dt * 26; if (!G.pecah) { G.pecah = true; N.putaran++; N.air = Math.max(0.02, N.air - 0.45); N.laju *= 0.85; world.shake = 0.9; $('flash').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 420 }); audio.playImpact(1); audio.playCrit(); audio.noise('lowpass', [5200, 260], 1.2, 0.6, { pink: true }); world.puffs.burst({ x: 2, z: -26 }, 1.2, 110, [...KOPI, ...AIR], 8, { s0: 0.4, s1: 0.1, g: -13, up: 1.5, life: 1 }); } }
-  if (t > 3.7) { document.body.classList.remove('cine'); world.cine = null; ombak.set(0, 0, 1, 0); p.y = 0; if (N.putaran >= G.rank.putaran) { surut(); return; } istirahat(); G.dari = p.clone(); G.it = 0; G.mode = 'masuk'; world.arahkan(V(5.6, 3.6, -19.3), V(-0.5, 1.2, -24.5), 62, 3.5); catat(`Air surut sedikit. Sisa ${G.rank.putaran - N.putaran} putaran!`, 2200); }
+  if (t > 3.7) { document.body.classList.remove('cine'); world.cine = null; ombak.set(0, 0, 1, 0); ribut?.hilang(); p.y = 0; if (N.putaran >= G.rank.putaran) { surut(); return; } istirahat(); G.dari = p.clone(); G.it = 0; G.mode = 'masuk'; world.arahkan(V(5.6, 3.6, -19.3), V(-0.5, 1.2, -24.5), 62, 3.5); catat(`Air surut sedikit. Sisa ${G.rank.putaran - N.putaran} putaran!`, 2200); }
 }
 
 // ---------- alur ----------
 function reset(cp) {
-  G.cp = cp; G.mode = null; G.hp = G.max; G.xp = cp < 0 ? 0 : G.cpXp; G.queue.length = 0; G.selesai = cp >= 2; G.boss = false; boss.reset(); Object.assign(N, { air: 0, buzz: 'pergi', sudut: 0 }); L.jeda = 0; L.sengat = 0; world.tinggi = 0; world.arahkan(null); world.pakai = false; world.cine = null; document.body.classList.remove('cine'); ombak.set(0, 0, 1, 0);
+  G.cp = cp; G.mode = null; G.hp = G.max; G.xp = cp < 0 ? 0 : G.cpXp; G.queue.length = 0; G.selesai = cp >= 2; G.boss = false; boss.reset(); Object.assign(N, { air: 0, buzz: 'pergi', sudut: 0 }); L.jeda = 0; L.sengat = 0; L.penuh = 1; sifat.reset(); world.tinggi = 0; world.arahkan(null); world.pakai = false; world.cine = null; document.body.classList.remove('cine'); ombak.set(0, 0, 1, 0);
   world.terjun.forEach((m) => { m.visible = false; }); world.busa.forEach((o) => { o.visible = false; }); kawan.forEach((b) => { b.root.visible = false; b.root.scale.setScalar(1.15); b.hidup = false; b.s = ''; b.stop(); }); A.beres = [cp >= 1, cp >= 2 || (cp >= 1 && G.lawan2)]; world.mode = 'jalan'; me.duel = 0; world.door(0, A.beres[1]); world.door(1, false); $('air').hidden = true; tutupUi(); tele(''); world.yaw = world.pitch = 0;
   kompor.forEach((k, i) => { k.lit = i <= cp; }); me.act = null; me.first = true; vel.x = vel.z = 0; me.root.rotation.y = Math.PI; const [x, z] = cp >= 2 ? [-4.4, -18.9] : cp >= 1 ? [0.8, -12.1] : cp === 0 ? [-1.2, 7.2] : [0, 9.6]; me.root.position.set(x, 0, z); audio.setBgm('explore'); hud();
 }
@@ -246,4 +257,4 @@ function frame(t) {
   if (G.state === 'main') update(dt); me.update(dt); efek.update(dt); kawan.forEach((b) => { if (b.root.visible) b.update(dt); }); if (boss.foe.root.visible) boss.foe.update(dt); kompor.forEach((k) => k.update(dt)); world.update(dt, me);
 }
 requestAnimationFrame(frame);
-if (import.meta.env.DEV) window.__c = { G, L, N, A, kawan, T, world, me, buzzo, begin, reset, ulti, boss };
+if (import.meta.env.DEV) window.__c = { sifat, G, L, N, A, kawan, T, world, me, buzzo, begin, reset, ulti, boss };

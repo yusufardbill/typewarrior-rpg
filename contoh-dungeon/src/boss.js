@@ -1,7 +1,9 @@
 // Duel Sporge di bilik katup: masuk -> duel -> (setengah HP) menyerap air, buka katup -> pusing -> duel fase 2 -> kempis.
 import * as THREE from 'three';
 import { Sporge } from './sporge.js';
-import { SKILL, U, kali } from './kartu.js';
+import { BAKAR, SKILL, U, kali } from './kartu.js';
+import { buatAdegan } from './pemain.js';
+import { HERO } from './tokoh.js';
 import { clamp, ease, key, lerp } from './rig.js';
 import { $, catat, kilas, pop, teksView } from './ui.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), acak = (a) => a[Math.floor(Math.random() * a.length)];
@@ -9,7 +11,7 @@ const RUMAH = V(0.1, 0, -24.9), TEMPAT = V(-0.75, 0, -20.7), SERAP = V(-3.1, 0, 
 const CAM = [V(1.7, 2.95, -17.95), V(-0.3, 0.72, -24.4)], CAMK = [V(5.9, 3.7, -19.2), V(-0.6, 1.35, -24)];
 const KATUP = ['buka katup sampai mentok', 'putar terus jangan berhenti', 'biar dia kekenyangan air', 'banjiri spons rakus itu', 'tambah lagi airnya'];
 const URUTAN = [['sembur', 'banting', 'spora', 'sembur', 'banting'], ['spora', 'sembur', 'banting', 'sembur', 'spora', 'banting']];
-const BALAS = [['tampar', 5, 0.24], ['banting', 7, 0.44]], AIR = ['#e6f7ee', '#7fc4bd', '#3f8f8f'], KOPI = ['#4a2414', '#6b3518', '#8d4e25', '#c98a4e'], SPORA = ['#4fc7b4', '#a8f0d0', '#e6efcf'];
+const BALAS = [['tampar', 5, 0.24], ['banting', 7, 0.44]], AIR = ['#e6f7ee', '#7fc4bd', '#3f8f8f'], KOPI = HERO.warna, SPORA = ['#4fc7b4', '#a8f0d0', '#e6efcf'];
 
 /** c: { world, me, audio, after, G, T, N, efek, ombak, hud, addXp, luka, tele, mark, selesai } dari level2.js */
 export function buatBoss(model, c) {
@@ -37,12 +39,12 @@ export function buatBoss(model, c) {
     if (r.type === 'typo') { B.typo++; B.combo = 0; typo(); return; }
     if (r.type !== 'complete') return;
     const i = r.slot, w = B.hand[i], ms = Math.max(200, now - B.mulai), ak = (B.ketik - B.typo) / B.ketik * 100, wpm = w.length / 5 / (ms / 60000), bersih = !B.typo; B.combo++; if (bersih) audio.playPerfect();
-    const tangkis = B.s === 'sembur' && !B.kena && i !== U; if (i === U) { G.xp = 0; c.hud(); } else c.addXp(SKILL[i].heal ? 4 : w.length + (bersih ? 3 : 0) + (tangkis ? 15 : 0));
-    const m = kali(wpm, ak, B.combo) * (B.s === 'pusing' ? 1.5 : 1);
-    if (i === U) { ulti(Math.round(90 * m)); return; }
+    const tangkis = B.s === 'sembur' && !B.kena && i !== U; if (i === U) { G.xp = 0; c.hud(); } else c.addXp(!SKILL[i].dmg ? 4 : w.length + (bersih ? 3 : 0) + (tangkis ? 15 : 0));
+    const m = kali(wpm, ak, B.combo) * (B.s === 'pusing' ? 1.5 : 1) * c.sifat.kali(!!SKILL[i].dmg);
+    if (i === U) { ulti(Math.round(SKILL[U].dmg * m)); return; }
     if (tangkis) { go('tangkis'); c.tele(''); foe.play('kena'); audio.playCrit(); pop(world, p, 2.4, 'TANGKIS!', 'big'); foe.gembung = 0; ciprat(q, 1.4, 40, 6); suara(true); after(0.3, () => { if (B.s !== 'tangkis') return; pukul(14, 'small'); if (B.s === 'tangkis') { foe.play('pusing'); go('pusing'); B.lama = 2.4; } }); }
-    if (SKILL[i].heal) { me.play('dukung'); audio.playSignature('mug', 3, 1); after(0.45, () => { const a = Math.min(24, G.max - G.hp); G.hp += a; c.hud(); audio.playStatus('heal'); pop(world, p, 2, a ? `+${Math.round(a)}` : 'HP penuh', 'heal'); world.puffs.burst(p, 0.4, 14, ['#c5ea9a', '#fff8e6'], 1.8, { g: 1.6, s0: 0.2, s1: 0.05, life: 1 }); }); }
-    else efek.jurus(i, { x: q.x, z: q.z }, 1.4, 1.75, [0.46, 0.6, 0.38][i], () => { if (G.mode !== 'boss') return; if (i === 1) B.panas = 4; if (i === 2 && B.s === 'tunggu') { q.z -= 0.9; B.tunggu += 0.7; } if (B.s === 'tunggu') foe.play('kena'); audio.playImpact([0.5, 0.65, 1][i]); suara(false); world.shake = [0.16, 0.18, 0.36][i]; ciprat(q, 1.4, 10, 4); pukul(Math.round(SKILL[i].dmg * m), bersih ? 'big' : ''); });
+    if (!SKILL[i].dmg) { me.play('dukung'); audio.playSignature(HERO.suara, 3, 1); after(0.45, () => { if (SKILL[i].perisai) { audio.playStatus('shield'); pop(world, p, 2, `Tahan +${c.sifat.lindungi(SKILL[i].perisai)}`, 'heal'); return; } const a = Math.min(24, G.max - G.hp); G.hp += a; c.hud(); audio.playStatus('heal'); pop(world, p, 2, a ? `+${Math.round(a)}` : 'HP penuh', 'heal'); world.puffs.burst(p, 0.4, 14, ['#c5ea9a', '#fff8e6'], 1.8, { g: 1.6, s0: 0.2, s1: 0.05, life: 1 }); }); }
+    else efek.jurus(i, { x: q.x, z: q.z }, 1.4, 1.75, [0.46, 0.6, 0.38][i], () => { if (G.mode !== 'boss') return; const s = SKILL[i]; if (s.panas) B.panas = s.panas; if (B.s === 'tunggu') { if (s.dorong) { q.z -= 0.9; B.tunggu += 0.7; } B.tunggu += s.tunda ?? 0; } if (B.s === 'tunggu') foe.play('kena'); audio.playImpact([0.5, 0.65, 1][i]); suara(false); world.shake = [0.16, 0.18, 0.36][i]; ciprat(q, 1.4, 10, 4); pukul(Math.round(SKILL[i].dmg * m), bersih ? 'big' : ''); });
     bagi();
   }
   /** HP tidak bisa turun melewati setengah sebelum momen katup, jadi ulti tidak melompati fase. */
@@ -71,16 +73,20 @@ export function buatBoss(model, c) {
 
   // ---------- ulti ----------
   const K = { p: V(0, 0, 0), l: V(0, 0, 0), fov: 50, dim: 0, glow: 0, gy: 2, gz: 0 };
-  function ulti(d) { B.pusingUlti = B.s === 'pusing'; G.mode = 'bossUlti'; B.t = 0; B.dmg = d; B.pecah = false; foe.stop(); foe.gembung = 0; c.tele(''); T.atur([]); ui(false, false); world.kam = null; world.pakai = false; world.cine = K; document.body.classList.add('cine'); kilas($('ulti'), 1200); me.play('ulti'); me.ut = 0; audio.duck(); audio.noise('bandpass', [180, 2600], 1, 0.3, { q: 1.6, attack: 0.6 }); audio.tone([48, 110], 1, 0.45, { type: 'triangle', attack: 0.5 }); }
-  function updateUlti(dt) {
-    const t = B.t += dt, z = key(t, [[1, TEMPAT.z], [1.6, -18.9], [2.2, -19.8], [2.85, -23.6]]); me.ut = t; me.root.rotation.y = Math.PI; p.x = lerp(TEMPAT.x, 0, ease(t / 1.5));
+  const ribut = buatAdegan(world);
+  function ulti(d) { B.pusingUlti = B.s === 'pusing'; G.mode = 'bossUlti'; B.t = 0; B.dmg = d; B.pecah = false; foe.stop(); foe.gembung = 0; c.tele(''); T.atur([]); ui(false, false); world.kam = null; world.pakai = false; world.cine = K; document.body.classList.add('cine'); kilas($('ulti'), 1200); me.play('ulti'); me.ut = 0; audio.duck(); if (ribut) return; audio.noise('bandpass', [180, 2600], 1, 0.3, { q: 1.6, attack: 0.6 }); audio.tone([48, 110], 1, 0.45, { type: 'triangle', attack: 0.5 }); }
+  function ombakKopi(t) {
+    const z = key(t, [[1, TEMPAT.z], [1.6, -18.9], [2.2, -19.8], [2.85, -23.6]]); me.ut = t; me.root.rotation.y = Math.PI; p.x = lerp(TEMPAT.x, 0, ease(t / 1.5));
     if (t < 2.85) { p.z = z; p.y = key(t, [[1, 0], [1.45, 3], [1.9, 3], [2.7, 3.6]]); } else { const k = clamp((t - 2.85) / 0.75); p.y = lerp(3.6, 0, k) + Math.sin(k * Math.PI) * 0.8; p.z = lerp(-23.6, TEMPAT.z, k); }
     ombak.set(Math.min(z, -18.6) - Math.max(0, t - 2.85) * 3, key(t, [[1.2, 0], [1.9, 2.9], [2.7, 3.4], [2.95, 0.6], [3.3, 0]]), 4.2, t);
     if (t < 1) { K.p.set(lerp(1.4, 0.9, t), 0.8, lerp(-23.4, -23, t)); K.l.set(p.x, 0.95, p.z); K.fov = 46; } else if (t < 2.85) { K.p.set(6.6, 2, lerp(-22.4, -23.4, (t - 1) / 1.85)); K.l.set(0, 2.2, z - 1.2); K.fov = 68; } else { K.p.set(5.2, 3, -18.8); K.l.set(0, 1.3, -23.9); K.fov = 62; }
     if (t < 2.8) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; world.puffs.one(p.x + Math.cos(a), p.y + 0.6, p.z + Math.sin(a), -Math.sin(a) * 4, 2, Math.cos(a) * 4, acak(KOPI), { life: 0.6, g: t < 1 ? 0 : -9, s0: 0.2, s1: 0.1 }); }
     K.dim = key(t, [[0, 0], [0.3, 0.8], [2.8, 0.7], [2.9, 0]]); K.glow = key(t, [[0, 0], [0.9, 8], [2.8, 6], [2.9, 40], [3.5, 0]]); K.gy = p.y + 1.9; K.gz = p.z - 0.7;
+  }
+  function updateUlti(dt) {
+    const t = B.t += dt; if (ribut) ribut.adegan(t, dt, { me, foe, K, tempat: TEMPAT, rumah: RUMAH, audio }); else ombakKopi(t);
     if (t > 2.85 && !B.pecah) { B.pecah = true; world.shake = 0.9; $('flash').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 420 }); audio.playImpact(1); audio.playCrit(); audio.noise('lowpass', [5200, 260], 1.2, 0.6, { pink: true }); world.puffs.burst(q, 1.2, 100, [...KOPI, ...AIR], 8, { s0: 0.4, s1: 0.1, g: -13, up: 1.5, life: 1 }); go2('tunggu'); foe.play('kena'); pukul(B.dmg, 'big huge'); }
-    if (t > 3.7) { document.body.classList.remove('cine'); world.cine = null; ombak.set(0, 0, 1, 0); p.copy(TEMPAT); G.mode = 'boss'; world.arahkan(...CAM, 56, 5); if (B.hp <= 0) { menang(); return; } if (B.fase === 0 && B.hp <= B.max / 2) { serap(); return; } ui(true, false); bagi(); istirahat(); }
+    if (t > 3.7) { document.body.classList.remove('cine'); world.cine = null; ombak.set(0, 0, 1, 0); ribut?.hilang(); q.y = 0; p.copy(TEMPAT); G.mode = 'boss'; world.arahkan(...CAM, 56, 5); if (B.hp <= 0) { menang(); return; } if (B.fase === 0 && B.hp <= B.max / 2) { serap(); return; } ui(true, false); bagi(); istirahat(); }
   }
   const go2 = (s) => { B.s = s; };
 
@@ -102,7 +108,7 @@ export function buatBoss(model, c) {
     }
     if (!['pindah', 'katup', 'meledak', 'kempis'].includes(B.s)) {
       p.x += (TEMPAT.x - p.x) * e; p.z += (TEMPAT.z - p.z) * e; if (!me.act) me.root.rotation.y += Math.atan2(Math.sin(Math.PI - me.root.rotation.y), Math.cos(Math.PI - me.root.rotation.y)) * Math.min(1, dt * 10); foe.root.rotation.y = Math.atan2(p.x - q.x, p.z - q.z);
-      if (B.panas > 0) { const a = Math.ceil(B.panas); B.panas -= dt; if (Math.ceil(B.panas) < a) { pukul(4, 'small'); if (G.mode !== 'boss' || B.s === 'pindah' || B.s === 'kempis') return; } }
+      if (B.panas > 0) { const a = Math.ceil(B.panas); B.panas -= dt; if (Math.ceil(B.panas) < a) { pukul(BAKAR, 'small'); if (G.mode !== 'boss' || B.s === 'pindah' || B.s === 'kempis') return; } }
       if (B.jamur.length && (B.jamurT -= dt) <= 0) { bersihkan(); c.mark(); }
     }
     if (B.s === 'tunggu') {
@@ -134,5 +140,5 @@ export function buatBoss(model, c) {
   function reset() { go(''); B.jamur = []; B.hp = B.max; foe.root.visible = false; foe.stop(); foe.gembung = 0; $('bossBox').hidden = true; ui(false, false); jamuran(); }
   /** Teks yang sedang bisa diketik, atau null. */
   const aktif = () => (G.mode !== 'boss' ? null : B.s === 'katup' ? [putar] : ['', 'masuk', 'pindah', 'meledak', 'kempis'].includes(B.s) ? null : kartu);
-  return { B, foe, mulai, update, ketik, aktif, reset, tutup: () => ui(false, false), ulangKata() { const i = T.lock; T.ganti(i, B.hand[i]); kartu[i].set(B.hand[i]); B.mulai = B.typo = B.ketik = 0; } };
+  return { B, foe, kartu, bagi, tambah(d) { if (B.s === 'katup') B.tekan = Math.max(0, B.tekan - d / 13); }, mulai, update, ketik, aktif, reset, tutup: () => ui(false, false), ulangKata() { const i = T.lock; T.ganti(i, B.hand[i]); kartu[i].set(B.hand[i]); B.mulai = B.typo = B.ketik = 0; } };
 }

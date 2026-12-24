@@ -1,9 +1,10 @@
 // Level 3, Ruang Listrik: kompor -> Flikka -> papan sekering -> Flikka -> kompor -> Flikka -> kompor -> Voltangle.
 // Yang dilatih: ingatan. Kata terlihat sebentar, lalu meredup.
+import './layar.js';
 import * as THREE from 'three';
 import { AudioEngine } from '../../perabot-kombat-3d/src/game/audio.js';
 import { loadModel } from './look.js';
-import { Mugsy } from './actors.js';
+import { buatHero, modelHero } from './pemain.js';
 import { ease, lerp } from './rig.js';
 import { Ombak } from './kopi.js';
 import { $, catat, kilas } from './ui.js';
@@ -18,8 +19,8 @@ import { Flikka, Voltangle } from './tokoh3.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), VOLT = ['#ffe08a', '#bfeaff', '#ffffff', '#d29a3c'];
 
 const world = new Listrik($('scene')), audio = new AudioEngine();
-const [M, S, F, K, VT] = await Promise.all(['mugsy', 'sendok', 'flikka', 'kompor', 'voltangle'].map(loadModel)); await world.load();
-const me = new Mugsy(M, S), p = me.root.position, sudah = { lawan: [false, false, false], papan: false, boss: false }; let ingat = -9;
+const [H, F, K, VT] = await Promise.all([modelHero(), ...['flikka', 'kompor', 'voltangle'].map(loadModel)]); await world.load();
+const me = buatHero(H), p = me.root.position, sudah = { lawan: [false, false, false], papan: false, boss: false }; let ingat = -9;
 const D = buatDasar({ world, me, audio, SAVE: 'contoh_dungeon_level3', modelKompor: K, ombak: new Ombak(world.scene), mulai: 'Lampunya berkedip sendiri...', selesai: 'Voltangle terurai', lanjut: './level4.html',
   kompor: [{ x: -2.7, z: 7.4, bangun: [-1.2, 7.2], boleh: () => true }, { x: 2.4, z: -9, bangun: [1.0, -8.8], boleh: () => sudah.lawan[1] }, { x: -4.2, z: -18, bangun: [-3, -18.7], boleh: () => sudah.lawan[2], penuh: true }],
   reset(cp) { sudah.lawan = [cp >= 1, cp >= 1, cp >= 2]; sudah.papan = cp >= 1; sudah.boss = false; kawan.reset(); duel.reset(); sekering.tutup(); world.padam = false; world.sekering.forEach((s, i) => s.forEach((x) => { x.on = i === 0 && cp >= 1; })); world.door(0, sudah.papan); world.door(1, sudah.lawan[2]); world.door(2, false); },
@@ -65,7 +66,7 @@ const duel = buatDuel(D, { foe, rumah: RUMAH, tempat: TEMPAT, cam: [V(1.7, 2.95,
     if (t > 1.2 && !foe.root.visible) { foe.root.visible = true; foe.first = true; foe.play('muncul'); audio.playEnemyAttack('kabel', true); } if (t > 1.75 && !B.kena) { B.kena = true; world.shake = 0.6; audio.playImpact(1); world.percik(q, 0.3, 40); kilas($('nameBoss'), 2100); } if (t > 2.7 && t < 2.85 && foe.act !== 'raung') { foe.play('raung'); audio.playEnemyAttack('kabel', true); } if (t > 3.1 && t < 4.1 && Math.random() < dt * 14) { const a = Math.random() * 6.28; world.petir(q, 2, { x: q.x + Math.cos(a) * 3, z: q.z + Math.sin(a) * 2 }, 0.1, 9); } } },
   momen: {
     mulai() { mt = 0; awalQ = q.clone(); awalP = p.clone(); world.padam = true; audio.duck(); audio.tone([420, 40], 0.8, 0.4, { type: 'sawtooth', lp: 900 }); world.arahkan(V(1.4, 3.0, -18.9), V(1.2, 1.0, -25.8), 58, 3); catat('Dia mematikan lampu! Nyalakan sekeringnya.', 2600); },
-    aktif: () => (mt > 1.9 && mt < 90 && sekering.B.ke < 3 ? sekering.kartu : null), ketik: (r) => sekering.ketik(r), tutup: () => sekering.tutup(),
+    aktif: () => (mt > 1.9 && mt < 90 && sekering.B.ke < 3 ? sekering.kartu : null), ketik: (r) => sekering.ketik(r), tambah: sekering.tambah, tutup: () => sekering.tutup(),
     update(dt) {
       const lama = mt; mt += dt; if (mt < 90) {
         const k = ease(mt / 1.2); p.lerpVectors(awalP, DEPAN, k); q.lerpVectors(awalQ, SUDUT, k); me.root.rotation.y = k < 0.97 ? Math.atan2(DEPAN.x - awalP.x, DEPAN.z - awalP.z) : Math.PI; foe.root.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); if (Math.random() < dt * 3) world.percik(q, 1.5 + Math.random(), 5);

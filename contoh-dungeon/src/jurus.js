@@ -1,8 +1,13 @@
 // Tiga jurus Mugsy (sabet, tembak, tendang) beserta efeknya. Dipakai Level 1 dan Level 2.
 import { Sapuan, Semburan } from './kopi.js';
+import { buatJurusKipli } from './angin.js';
+import { buatJurusPulen } from './nasi.js';
+import { HERO } from './tokoh.js';
 const KOPI = ['#4a2414', '#6b3518', '#8d4e25', '#c98a4e'];
 
 export function buatJurus({ world, me, audio, after, G }) {
+  if (HERO.id === 'kipli') return buatJurusKipli({ world, me, audio, after });
+  if (HERO.id === 'pulen') return buatJurusPulen({ world, me, audio, after, G });
   const sapuan = new Sapuan(world.scene), semburan = new Semburan(world.scene);
   function kilau(q, y, k = 1) { const z = q.z + 0.7; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, r = (3 + Math.random() * 4) * k; world.puffs.one(q.x, y, z, Math.cos(a) * r, Math.sin(a) * r, Math.random() * 2, i % 2 ? '#ffd866' : '#fff8e6', { life: 0.28, g: 0, drag: 3, s0: 0.24 * k, s1: 0.03 }); } }
   /** Gerak + efek satu jurus ke titik q. dekat: jarak berhenti di depan sasaran. kena() dipanggil saat hantaman. */

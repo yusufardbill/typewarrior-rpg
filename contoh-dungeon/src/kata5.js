@@ -21,3 +21,7 @@ export const L5={
   tembak:k('menyembur kopi, disiram panas, tembakan jitu, semburan pekat, berbusa hangat, kopi berasap, percikan kopi, luapan mendidih'),
   tendang:k('menendang sekuat tenaga, tendangan berputar, ditendang sampai mental, berlari lalu menerjang, lompatan tertinggi, hentakan sepatu bot, sundulan kencang, putaran mematikan')},
  tangkis:k('hindari, berguling, menepi, amankan, jauhi, lompati, tertahan, dihadang, kuatkan, singkirkan')};
+/** Batas panjang kata yang sudah tumbuh, menurut rank. */
+const BATAS = { suam: [0, 9], hangat: [0, 11], panas: [0, 14], mendidih: [8, 14] };
+/** Pasangan [dasar, tumbuh] per imbuhan untuk rank ini. */
+export function tumbuhRank(rank) { const [a, b] = BATAS[rank.id]; return Object.values(L5.keroco).map((x) => x.filter((w) => w[1].length >= a && w[1].length <= b)).filter((x) => x.length > 1); }

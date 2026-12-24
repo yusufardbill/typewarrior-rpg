@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanpa Akhir</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body class="level2 akhir">
+<canvas id="scene"></canvas>
+<div id="ui">
+  <div class="top papanSkor"><b id="gel"></b><b id="skor"></b><b id="combo"></b></div>
+  <div class="top bosAkhir"><div class="boss" id="bossBox" hidden><b id="bossNama"></b><div class="bar"><i id="bossHp"></i></div></div></div>
+  <div class="tele" id="tele" hidden><b id="teleText"></b><div class="bar"><i id="teleBar"></i></div></div>
+  <div id="labels"></div><div id="pops"></div>
+  <div class="note" id="note"></div>
+  <div class="name" id="name"><b>Antsy</b><span>Kali ini bawa satu kampung.</span></div>
+  <div class="dock">
+    <div class="me"><span id="meHpText"></span><div class="bar"><i id="meHp"></i></div><div class="xp" id="xpBox"><b>XP</b><div class="bar"><i id="xp"></i></div></div><span class="tel" id="tel"></span></div>
+    <div class="emas" id="goldBoss"></div><div class="hand satu" id="handBoss" hidden></div>
+  </div>
+  <button class="mute" id="mute" type="button">Suara: nyala</button>
+  <div class="cover on" id="menu"><div class="panel">
+    <h1>Tanpa Akhir</h1>
+    <p id="halo"></p>
+    <div class="row"><button id="play" class="go" type="button">Mulai</button><button id="cont" type="button" hidden>Lanjut</button><button id="gantiNama" type="button">Ganti nama</button></div>
+    <p class="keys">Musuh datang terus sampai HP lo habis, dan makin lama makin bermacam-macam. Di gelombang 5, 15, dan seterusnya ada yang besar, butuh dua kata. Setiap 10 gelombang datang boss.<br>Kata tanpa salah ketik memberi skor lebih besar. Salah ketik? Musuh langsung menyerang.</p>
+  </div></div>
+  <div class="cover" id="end"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><dl class="hasil" id="hasil"></dl><p class="rekor" id="rekor"></p><div class="row"><button id="again" class="go" type="button">Main lagi</button><button id="naik" type="button" hidden></button><button id="gantiTokoh" type="button">Ganti tokoh</button><button id="next" type="button">Ke Level 1</button></div></div></div>
+  <div class="cover" id="nama"><div class="panel">
+    <h1>Siapa nama lo?</h1>
+    <p><label for="namaIsi">Pakai nama panggilan, jangan nama asli.</label></p>
+    <input id="namaIsi" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="namaPesan">
+    <p class="pesan" id="namaPesan" role="alert"></p>
+    <div class="row"><button id="namaOk" class="go" type="button">Pakai nama ini</button><button id="namaAcak" type="button">Acak lagi</button></div>
+  </div></div>
+  <div class="lines"></div><div class="strip a"></div><div class="strip b"></div>
+  <div class="ulti" id="ulti"></div>
+  <div class="flash" id="flash"></div>
+  <div class="fade" id="fade"></div>
+</div>
+<script type="module" src="./src/tanpaakhir.js"></script>
+</body>
+</html>

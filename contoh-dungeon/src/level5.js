@@ -1,4 +1,5 @@
 // Level 5, Kebun Lumut (level istirahat). Yang dilatih: imbuhan. Kata dasar tumbuh menjadi kata berimbuhan.
+import './layar.js';
 import * as THREE from 'three';
 import { ARENA, jalankanAlur, pilihBeda, V } from './alur.js';
 import { buatBaris } from './baris.js';
@@ -8,13 +9,11 @@ import { buatLompat } from './lompat.js';
 import { acak } from './dasar.js';
 import { SKILL } from './kartu.js';
 import { kataRank } from './rank.js';
-import { L5 } from './kata5.js';
+import { L5, tumbuhRank } from './kata5.js';
 import { $, catat, kilas } from './ui.js';
 import { Kebun } from './kebun.js';
 import { Shroomi, Siputra } from './tokoh5.js';
 const DAUN = ['#a9c95e', '#5f9a4c', '#ffe9a0', '#8fe0c4'], TEH = ['#7cc4bc', '#fdf0cf', '#a9c95e', '#c9553f'], TUMBUH = [L5.duel.sabet, L5.duel.tembak, L5.duel.tendang], semua = new Set(TUMBUH.flat());
-/** Batas panjang kata yang sudah tumbuh, menurut rank. */
-const BATAS = { suam: [0, 9], hangat: [0, 11], panas: [0, 14], mendidih: [8, 14] };
 
 await jalankanAlur({ Dunia: Kebun, model: ['shroomi', 'siputra'], SAVE: 'contoh_dungeon_level5', mulai: 'Udaranya sejuk. Dengar, ada air menetes.', selesai: 'Siputra tidur lagi', lanjut: './index.html',
   bangun({ D, world, me, audio, muat: [SH, SI], lewat, menang }) {
@@ -22,7 +21,7 @@ await jalankanAlur({ Dunia: Kebun, model: ['shroomi', 'siputra'], SAVE: 'contoh_
     // ---------- Shroomi ----------
     const ekor = Array.from({ length: 4 }, () => { const s = new Shroomi(SH); s.root.visible = false; world.scene.add(s.root); return s; });
     const kawan = buatKawanan(D, { ekor, darat: true, tinggi: 1.75, skala: (b) => (b.sisa?.length ? 0.95 : 1.4), sela: 4.2, dmg: 7, suara: 'spons', warna: ['#ff9a5e', '#fff6dc', '#c8472f', '#a9c95e'],
-      pilih(n) { const [a, b] = BATAS[G.rank.id], K = Object.values(L5.keroco).map((x) => x.filter((w) => w[1].length >= a && w[1].length <= b)).filter((x) => x.length > 1); return pilihBeda(n, () => acak(K), lama); },
+      pilih(n) { const K = tumbuhRank(G.rank); return pilihBeda(n, () => acak(K), lama); },
       tahap(b) { const q = b.root.position; audio.tone([260, 720], 0.24, 0.2, { type: 'triangle' }); world.puffs.burst(q, 0.8, 16, DAUN, 3, { s0: 0.2, s1: 0.05, g: 0.6, life: 0.9 }); if (!kawan.tahu) { kawan.tahu = true; catat('Katanya tumbuh! Ketik lagi.', 1800); } } });
     // ---------- payung jamur ----------
     const lompat = buatLompat(D, { kata: () => kataRank(L5.payung, G.rank), usai() { lewat(); audio.playVictory(); catat('Sampai di seberang.', 1800); } });
@@ -41,7 +40,7 @@ await jalankanAlur({ Dunia: Kebun, model: ['shroomi', 'siputra'], SAVE: 'contoh_
       masuk: { lama: 5, awal() { catat('Teko itu... barusan bergerak?', 1600); }, tiap(t, dt, B) { if (t > 1.2 && !foe.root.visible) { foe.root.visible = true; foe.first = true; foe.play('muncul'); } if (t > 2.05 && !B.kena) { B.kena = true; world.shake = 0.4; audio.playImpact(0.8); world.puffs.burst(q, 0.2, 26, DAUN, 4, { s0: 0.25, s1: 0.06 }); kilas($('nameBoss'), 2200); } if (t > 3 && t < 3.2 && foe.act !== 'raung') { foe.play('raung'); audio.playEnemyAttack('spons', true); } } },
       momen: {
         mulai() { mt = 0; ty = DINDING.y; world.arahkan(V(-0.2, 2.6, -31.0), V(1.7, 1.9, -38.6), 60, 3); catat('Dia naik ke dinding! Tarik turun dengan akar.', 2600); },
-        aktif: () => baris.aktif(), ketik: (r) => baris.ketik(r), tutup() { baris.tutup(); akar.visible = false; },
+        aktif: () => baris.aktif(), ketik: (r) => baris.ketik(r), tambah: baris.tambah, tutup() { baris.tutup(); akar.visible = false; },
         update(dt) {
           const lalu = mt; mt += dt; const e = 1 - Math.exp(-5 * dt); p.x += (0.3 - p.x) * e; p.z += (-34.4 - p.z) * e; me.root.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
           if (lalu <= 0.5 && mt > 0.5) { world.puffs.burst(q, 0.8, 26, DAUN, 4, { s0: 0.3, s1: 0.08 }); q.set(DINDING.x, 0.8, DINDING.z); foe.first = true; foe.root.rotation.set(Math.PI / 2, Math.PI, 0); foe.play('panjat'); } if (mt > 0.5 && mt < 90) { q.y += (ty - q.y) * (1 - Math.exp(-3 * dt)); if (foe.act !== 'panjat' && foe.act !== 'lendir' && foe.act !== 'kena') foe.play('panjat'); }

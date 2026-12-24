@@ -15,5 +15,6 @@ export function buatBaris(D) {
   }
   function update(dt) { if (!B.jalan) return; B.aman -= dt; if (B.o.lampu && (B.lt -= dt) <= 0) nyala({ hijau: 'kuning', kuning: 'merah', merah: 'hijau' }[B.lampu]); if (B.o.lama && (B.tekan += dt / B.o.lama * G.tempo * (B.lampu === 'merah' ? 0.3 : 1)) >= 1) { B.tekan = 0; B.o.habis(); } }
   function tutup() { B.jalan = false; B.lampu = ''; $('handBaris').hidden = true; $('handBaris').classList.remove('on'); }
-  return { B, kartu: [v], mulai, ketik, update, tutup, cegah, aktif: () => (B.jalan ? [v] : null) };
+  const tambah = (d) => { if (B.o?.lama) B.tekan = Math.max(0, B.tekan - d / B.o.lama); };
+  return { B, tambah, kartu: [v], mulai, ketik, update, tutup, cegah, aktif: () => (B.jalan ? [v] : null) };
 }

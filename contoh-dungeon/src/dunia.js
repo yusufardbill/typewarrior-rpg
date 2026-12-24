@@ -4,7 +4,7 @@ import { loadModel, paint, NOISE } from './look.js';
 import { clamp } from './rig.js';
 import { World } from './world.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-function halo() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.25, '#fff8'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+export function halo() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.25, '#fff8'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 
 export class Dunia extends World {
   /** Ruangan + pintu. pintu: [[z, lebar]], tiap pintu memakai model jeruji. warna: { bg, langit, tanah, matahari, kabut: [dekat, jauh] } */
