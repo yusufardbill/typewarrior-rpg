@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh Dungeon: ChroachOne</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="ui">
+  <div class="top"><div class="boss" id="boss" hidden><b>ChroachOne</b><div class="bar"><i id="bossHp"></i></div></div></div>
+  <div class="tele" id="tele" hidden><b id="teleText"></b><div class="bar"><i id="teleBar"></i></div></div>
+  <div id="labels"></div><div id="pops"></div>
+  <div class="note" id="note"></div>
+  <div class="name" id="name"><b>ChroachOne</b><span>Sepatunya baru. Jangan diinjak.</span></div>
+  <div class="dock">
+    <div class="me"><span id="meHpText"></span><div class="bar"><i id="meHp"></i></div><div class="xp" id="xpBox"><b>XP</b><div class="bar"><i id="xp"></i></div></div><span class="tel" id="tel"></span></div>
+    <div id="gold"></div>
+    <div class="hand" id="hand"></div>
+  </div>
+  <button class="mute" id="mute" type="button">Suara: nyala</button>
+  <div class="cover on" id="menu"><div class="panel">
+    <h1>Gudang di Bawah Dapur</h1>
+    <p>Contoh satu ruangan. Nyalakan kompor, hadapi serangga, lalu cari pemilik jejak sepatu itu.</p>
+    <div class="row"><button id="play" class="go" type="button">Mulai</button><button id="cont" type="button" hidden>Lanjut dari kompor</button></div>
+    <p class="keys"><b>WASD</b> jalan &nbsp; <b>geser mouse</b> putar kamera &nbsp; <b>ketik</b> serang &nbsp; <b>Esc</b> batal kata<br>Salah ketik? Ketik saja huruf yang benar. Tapi musuh langsung menyerang.</p>
+  </div></div>
+  <div class="cover" id="end"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><div class="row"><button id="next" class="go" type="button">Turun ke Level 2</button><button id="again" type="button">Main lagi</button></div></div></div>
+  <div class="lines"></div><div class="strip a"></div><div class="strip b"></div>
+  <div class="ulti" id="ulti">Banjir Kafein!</div>
+  <div class="flash" id="flash"></div>
+  <div class="fade" id="fade"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

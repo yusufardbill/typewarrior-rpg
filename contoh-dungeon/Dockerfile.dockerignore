@@ -1,0 +1,10 @@
+**
+!contoh-dungeon/package.json
+!contoh-dungeon/package-lock.json
+!contoh-dungeon/*.html
+!contoh-dungeon/vite.config.js
+!contoh-dungeon/src
+!contoh-dungeon/public
+!contoh-dungeon/docker
+!perabot-kombat-3d/src
+**/.DS_Store

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#c9b28f}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three'; import { loadModel } from './src/look.js'; import { Mugsy, Antsy, ChroachOne, Kompor } from './src/actors.js';
+const r=new THREE.WebGLRenderer({canvas:c,antialias:true});r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;r.toneMapping=THREE.NoToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color('#d8c29a');const cam=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,60);
+s.add(new THREE.HemisphereLight('#bcd0e8','#a87a5a',1.5));const d=new THREE.DirectionalLight('#ffe0ac',2.6);d.position.set(4,8,6);d.castShadow=true;d.shadow.mapSize.set(2048,2048);d.shadow.bias=-.0006;d.shadow.normalBias=.03;s.add(d);
+const f=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshToonMaterial({color:'#c2a071'}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+const [m,a,k,o]=await Promise.all(['mugsy','antsy','chroachone','kompor'].map(loadModel));
+const A=[new Mugsy(m),new Antsy(a),new ChroachOne(k),new Kompor(o)];A[1].size=1;[-2.6,-.8,1.4,3.9].forEach((x,i)=>{A[i].root.position.x=x;s.add(A[i].root)});
+window.view=(yaw,acts={},t=1,z=9.5,y=2.4)=>{for(const i in acts){A[i].play(acts[i]);}for(let i=0;i<t*60;i++)A.forEach(q=>q.update(1/60));A.forEach(q=>q.root.rotation.y=yaw);cam.position.set(.6,y,z);cam.lookAt(.6,1.45,0);r.render(s,cam);return r.info.render.triangles};window.A=A;window.ok=1;
+</script>

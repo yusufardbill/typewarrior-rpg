@@ -1,0 +1,21 @@
+{
+  "name": "contoh-dungeon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build", "kecilkan": "node alat/kecilkan.mjs",
+    "models": "blender -b --factory-startup -P blender/tokoh.py && blender -b --factory-startup -P blender/ruang.py && blender -b --factory-startup -P blender/saluran.py && npm run kecilkan"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "three-mesh-bvh": "^0.10.1",
+    "vite": "^8.4.5"
+  }
+}
